@@ -232,7 +232,6 @@ html:not(.kb-dark) #kb-auth{background:#eef2f8!important;color:#111827!important
 html:not(.kb-dark) #kb-auth>div{background:#ffffff!important;box-shadow:0 8px 30px rgba(16,24,40,.12)}
 html:not(.kb-dark) #kb-auth p{color:#64748b!important}
 html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!important;border-color:#dbe1ea!important}
-html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!important}
 </style></head>
 <body class="bg-[var(--background)] text-[var(--foreground)]">
   <!-- Outer shell dir="ltr": Fixed LEFT Sidebar + RIGHT Main Screen -->
@@ -5108,14 +5107,24 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
   <input id="kb-email" type="email" placeholder="الإيميل" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #374151;background:#0b1220;color:#fff;box-sizing:border-box">
   <input id="kb-pass" type="password" placeholder="الباسوورد" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #374151;background:#0b1220;color:#fff;box-sizing:border-box">
   <button id="kb-login" style="width:100%;padding:12px;margin-top:10px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">دخول</button>
-  <button id="kb-signup" style="width:100%;padding:12px;margin-top:8px;border:1px solid #374151;border-radius:10px;background:transparent;color:#fff;cursor:pointer">حساب جديد</button>
   <p id="kb-msg" style="color:#fca5a5;min-height:20px"></p>
  </div>
 </div>
 <div id="kb-userbar" style="display:none;position:fixed;bottom:14px;left:14px;z-index:99998;background:#111827;color:#fff;padding:8px 12px;border-radius:999px;font-family:system-ui;font-size:13px"></div>
+<div id="kb-chpass-modal" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);align-items:center;justify-content:center;font-family:system-ui">
+ <div style="background:#111827;color:#fff;padding:24px;border-radius:16px;width:min(92vw,380px);text-align:center">
+  <h2 id="kb-chpass-title" style="font-size:19px;margin:0 0 6px">تغيير الباسوورد</h2>
+  <p id="kb-chpass-hint" style="color:#9ca3af;margin:0 0 14px;font-size:13px">اكتب باسوورد جديد 8 حروف أو أكتر، وما تبعتهوش لحد.</p>
+  <input id="kb-newpass" type="password" autocomplete="new-password" placeholder="الباسوورد الجديد" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #374151;background:#0b1220;color:#fff;box-sizing:border-box">
+  <input id="kb-newpass2" type="password" autocomplete="new-password" placeholder="كرر الباسوورد الجديد" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #374151;background:#0b1220;color:#fff;box-sizing:border-box">
+  <button id="kb-chpass-save" style="width:100%;padding:12px;margin-top:10px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">حفظ الباسوورد الجديد</button>
+  <button id="kb-chpass-cancel" style="width:100%;padding:12px;margin-top:8px;border:1px solid #374151;border-radius:10px;background:transparent;color:#fff;cursor:pointer">إلغاء</button>
+  <p id="kb-chpass-msg" style="min-height:20px;font-size:13px"></p>
+ </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-(function(){if(localStorage.getItem('kb_lang')==='en'){var q=function(id){return document.getElementById(id)};q('kb-auth').dir='ltr';q('kb-auth').querySelector('p').textContent='Sign in';q('kb-email').placeholder='Email';q('kb-pass').placeholder='Password';q('kb-login').textContent='Sign in';q('kb-signup').textContent='Create account';}})();
+(function(){if(localStorage.getItem('kb_lang')==='en'){var q=function(id){return document.getElementById(id)};q('kb-auth').dir='ltr';q('kb-auth').querySelector('p').textContent='Sign in';q('kb-email').placeholder='Email';q('kb-pass').placeholder='Password';q('kb-login').textContent='Sign in';q('kb-chpass-title').textContent='Change password';q('kb-chpass-hint').textContent='Choose a new password of 8+ characters. Do not share it.';q('kb-newpass').placeholder='New password';q('kb-newpass2').placeholder='Repeat new password';q('kb-chpass-save').textContent='Save new password';q('kb-chpass-cancel').textContent='Cancel';}})();
 const kbSb=window.supabase.createClient('https://uhgowruosjijjicxjrbt.supabase.co','sb_publishable_1v4MZkruJfx2vqyKdeC7oA_WFnSn_zc');
 window.__kbLogout=async()=>{await kbSb.auth.signOut();location.reload()};
 window.__kbAssignClient=async(dbId,memberId)=>{const{error}=await kbSb.from('clients').update({owner_id:memberId}).eq('id',dbId);if(error){alert(error.message);return}try{const l=JSON.parse(localStorage.getItem('kb_activity')||'[]');l.unshift({ts:new Date().toISOString(),user:'',role:'admin',key:'actAssign',detail:''});localStorage.setItem('kb_activity',JSON.stringify(l.slice(0,200)))}catch(e){}location.reload()};
@@ -5200,16 +5209,26 @@ async function kbShow(user){try{if(!sessionStorage.getItem('kb_login_logged')){s
   kbRemoteReady=true;
   if(window.__kbApplyRemote)window.__kbApplyRemote(clients,tasks);}catch(e){}
  document.getElementById('kb-auth').style.display='none';const b=document.getElementById('kb-userbar');b.style.display='block';
- b.innerHTML=user.email+' · '+(localStorage.getItem('kb_lang')==='en'?(role==='admin'?'Admin':'Member'):(role==='admin'?'أدمن':'ممبر'))+' <button id="kb-out" style="margin-inline-start:8px;background:#374151;color:#fff;border:0;border-radius:999px;padding:4px 10px;cursor:pointer">'+(localStorage.getItem('kb_lang')==='en'?'Logout':'خروج')+'</button>';
+ const kbEn=localStorage.getItem('kb_lang')==='en';const kbPassChanged=localStorage.getItem('kb_pass_changed_'+user.email)==='1';
+ b.innerHTML=user.email+' · '+(kbEn?(role==='admin'?'Admin':'Member'):(role==='admin'?'أدمن':'ممبر'))+' <button id="kb-chpass" style="margin-inline-start:8px;background:'+(kbPassChanged?'#374151':'#b45309')+';color:#fff;border:0;border-radius:999px;padding:4px 10px;cursor:pointer">'+(kbEn?'Change password':(kbPassChanged?'غيّر الباسوورد':'⚠️ غيّر الباسوورد المؤقت'))+'</button> <button id="kb-out" style="margin-inline-start:8px;background:#374151;color:#fff;border:0;border-radius:999px;padding:4px 10px;cursor:pointer">'+(kbEn?'Logout':'خروج')+'</button>';
+ document.getElementById('kb-chpass').onclick=()=>{const md=document.getElementById('kb-chpass-modal');md.style.display='flex';document.getElementById('kb-chpass-msg').textContent='';document.getElementById('kb-newpass').focus()};
  document.getElementById('kb-out').onclick=async()=>{await kbSb.auth.signOut();location.reload()};}
 kbSb.auth.getSession().then(({data})=>{if(data.session)kbShow(data.session.user)});
 document.getElementById('kb-login').onclick=async()=>{const m=document.getElementById('kb-msg');m.textContent='...';
  const{data,error}=await kbSb.auth.signInWithPassword({email:kbEmail(),password:kbPass()});
  if(error){m.textContent=error.message;return}kbShow(data.user)};
-document.getElementById('kb-signup').onclick=async()=>{const m=document.getElementById('kb-msg');m.textContent='...';
- const{data,error}=await kbSb.auth.signUp({email:kbEmail(),password:kbPass()});
- if(error){m.textContent=error.message;return}
- if(data.session)kbShow(data.user);else m.textContent='اتعمل الحساب، أكّد إيميلك أو كلّم الأدمن يفعّلك.'};
+document.getElementById('kb-chpass-cancel').onclick=()=>{document.getElementById('kb-chpass-modal').style.display='none';document.getElementById('kb-newpass').value='';document.getElementById('kb-newpass2').value=''};
+document.getElementById('kb-chpass-save').onclick=async()=>{const m=document.getElementById('kb-chpass-msg');const en=localStorage.getItem('kb_lang')==='en';const p1=document.getElementById('kb-newpass').value;const p2=document.getElementById('kb-newpass2').value;
+ m.style.color='#fca5a5';
+ if(p1.length<8){m.textContent=en?'Password must be at least 8 characters.':'الباسوورد لازم 8 حروف أو أكتر.';return}
+ if(p1!==p2){m.textContent=en?'The two passwords do not match.':'الباسووردين مش زي بعض.';return}
+ m.style.color='#9ca3af';m.textContent='...';
+ const{data,error}=await kbSb.auth.updateUser({password:p1});
+ if(error){m.style.color='#fca5a5';m.textContent=error.message;return}
+ try{const{data:s}=await kbSb.auth.getSession();if(s&&s.session)localStorage.setItem('kb_pass_changed_'+s.session.user.email,'1')}catch(e){}
+ document.getElementById('kb-newpass').value='';document.getElementById('kb-newpass2').value='';
+ m.style.color='#86efac';m.textContent=en?'Password changed. Use it next time you sign in.':'اتغير الباسوورد ✅ ادخل بيه المرة الجاية.';
+ setTimeout(()=>{document.getElementById('kb-chpass-modal').style.display='none';location.reload()},1400)};
 function kbEmail(){return document.getElementById('kb-email').value.trim()}
 function kbPass(){return document.getElementById('kb-pass').value}
 </script>
