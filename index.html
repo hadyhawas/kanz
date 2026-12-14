@@ -258,6 +258,7 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
       <nav id="sidebarNav" class="flex-1 overflow-y-auto kb-scroll p-3 space-y-1"></nav>
 
       <div class="p-3 border-t border-[var(--border)] space-y-2">
+        <button type="button" id="kbUserChip" onclick="navigate('settings')" class="w-full flex items-center gap-2 px-2 py-2 rounded-xl text-start cursor-pointer hover:bg-[var(--muted)]" title="Settings"></button>
         <button type="button" onclick="openAddClientModal()" class="kb-btn-primary w-full py-2.5 px-3 text-xs flex items-center justify-center gap-2 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
           <span id="kbAddClientLbl">إضافة عميل جديد</span>
@@ -899,8 +900,8 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
     window.__kbGetState = function(){ return state; };
     window.__kbRerender = function(){ render(); };
     window.__kbToast = function(m,t){ showToast(m,t); };
-    let kbRole = 'member'; let kbUserId = null; let kbProfiles = [];
-    window.__kbSetRole = function(role, userId, profiles){ kbRole = role || 'member'; kbUserId = userId || null; kbProfiles = Array.isArray(profiles) ? profiles : []; render(); };
+    let kbRole = 'member'; let kbUserId = null; let kbProfiles = []; let kbUserEmail = '';
+    window.__kbSetRole = function(role, userId, profiles, email){ kbRole = role || 'member'; kbUserId = userId || null; kbProfiles = Array.isArray(profiles) ? profiles : []; kbUserEmail = email || ''; render(); };
     let currentSection = 'overview';
     let selectedClientId = null;
     let ui = {
@@ -1244,8 +1245,8 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
 
 
     // ===== Search / Notifications / Activity / extra i18n =====
-    Object.assign(KB_I18N.ar,{searchPh:'بحث سريع: عميل، تاسك، ميديا باير…',notifications:'التنبيهات',noNotifs:'مفيش تنبيهات',contractEnding:'عقد بيخلص خلال',contractEnded:'عقد خلص من',overdueTask:'تاسك متأخرة',newUnassigned:'عميل جديد محتاج توزيع',clientsLbl:'العملاء',tasksLbl:'التاسكات',noResults:'مفيش نتائج',slackSoon:'لسه هنربط سلاك',settingsSoon:'سيتنج — قريباً',actLogin:'سجل دخول',actClientAdd:'أضاف عميل: ',actClientEdit:'عدّل عميل: ',actClientDel:'حذف عميل: ',actTaskAdd:'أضاف تاسك: ',actTaskEdit:'عدّل تاسك: ',actTaskDel:'حذف تاسك: ',actAssign:'وزّع عميل'});
-    Object.assign(KB_I18N.en,{searchPh:'Quick search: client, task, media buyer…',notifications:'Notifications',noNotifs:'No notifications',contractEnding:'contract ends in',contractEnded:'contract ended',overdueTask:'Overdue task',newUnassigned:'New client needs assignment',clientsLbl:'Clients',tasksLbl:'Tasks',noResults:'No results',slackSoon:'Slack connection coming soon',settingsSoon:'Settings — coming soon',actLogin:'Signed in',actClientAdd:'Added client: ',actClientEdit:'Edited client: ',actClientDel:'Deleted client: ',actTaskAdd:'Added task: ',actTaskEdit:'Edited task: ',actTaskDel:'Deleted task: ',actAssign:'Assigned a client'});
+    Object.assign(KB_I18N.ar,{searchPh:'بحث سريع: عميل، تاسك، ميديا باير…',notifications:'التنبيهات',noNotifs:'مفيش تنبيهات',contractEnding:'عقد بيخلص خلال',contractEnded:'عقد خلص من',overdueTask:'تاسك متأخرة',newUnassigned:'عميل جديد محتاج توزيع',clientsLbl:'العملاء',tasksLbl:'التاسكات',noResults:'مفيش نتائج',slackSoon:'لسه هنربط سلاك',settingsSoon:'سيتنج — قريباً',account:'الحساب',accountSub:'بيانات حسابك وتفضيلاتك',emailLbl:'الإيميل',roleLbl:'الدور',nameLbl:'الاسم',prefs:'التفضيلات',langLbl:'اللغة',themeLbl:'المظهر',lightLbl:'لايت',darkLbl:'دارك',security:'الأمان',changePass:'غيّر الباسوورد',changePassTemp:'⚠️ غيّر الباسوورد المؤقت',tempWarn:'لسه بتستخدم الباسوورد المؤقت — غيّره دلوقتي عشان حسابك يبقى بتاعك بس.',passOk:'الباسوورد اتغير خلاص ✅',sessionLbl:'الجلسة',actLogin:'سجل دخول',actClientAdd:'أضاف عميل: ',actClientEdit:'عدّل عميل: ',actClientDel:'حذف عميل: ',actTaskAdd:'أضاف تاسك: ',actTaskEdit:'عدّل تاسك: ',actTaskDel:'حذف تاسك: ',actAssign:'وزّع عميل'});
+    Object.assign(KB_I18N.en,{searchPh:'Quick search: client, task, media buyer…',notifications:'Notifications',noNotifs:'No notifications',contractEnding:'contract ends in',contractEnded:'contract ended',overdueTask:'Overdue task',newUnassigned:'New client needs assignment',clientsLbl:'Clients',tasksLbl:'Tasks',noResults:'No results',slackSoon:'Slack connection coming soon',settingsSoon:'Settings — coming soon',account:'Account',accountSub:'Your account details and preferences',emailLbl:'Email',roleLbl:'Role',nameLbl:'Name',prefs:'Preferences',langLbl:'Language',themeLbl:'Appearance',lightLbl:'Light',darkLbl:'Dark',security:'Security',changePass:'Change password',changePassTemp:'⚠️ Change temporary password',tempWarn:'You are still using the temporary password — change it now so the account is only yours.',passOk:'Password already changed ✅',sessionLbl:'Session',actLogin:'Signed in',actClientAdd:'Added client: ',actClientEdit:'Edited client: ',actClientDel:'Deleted client: ',actTaskAdd:'Added task: ',actTaskEdit:'Edited task: ',actTaskDel:'Deleted task: ',actAssign:'Assigned a client'});
     function kbActivity(){ try{ return JSON.parse(localStorage.getItem('kb_activity')||'[]'); }catch(e){ return []; } }
     function kbLogActivity(key, detail){
       try{
@@ -1351,7 +1352,7 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
         icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>'
       },
       {
-        id: 'settings', labelEn: 'Settings', num: '•', label: 'سيتنج', subtitle: 'إعدادات البورد', adminOnly: true,
+        id: 'settings', labelEn: 'Settings', num: '•', label: 'سيتنج', subtitle: 'حسابك وتفضيلاتك',
         icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>'
       },
       {
@@ -1403,7 +1404,8 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
         clients: { val: state.clients.length, cls: 'kb-badge-primary' },
         campaigns: activeCampsCount > 0 ? { val: activeCampsCount, cls: 'kb-badge-success' } : null,
         tasks: openTasksCount > 0 ? { val: openTasksCount, cls: 'kb-badge-primary' } : null,
-        meetings: upcomingMeetingsCount > 0 ? { val: upcomingMeetingsCount, cls: 'kb-badge-primary' } : null
+        meetings: upcomingMeetingsCount > 0 ? { val: upcomingMeetingsCount, cls: 'kb-badge-primary' } : null,
+        settings: kbTempPassPending() ? { val: '⚠️', cls: 'kb-badge-error' } : null
       };
 
       document.getElementById('sidebarOwner').textContent = state.settings.ownerName || 'هادي';
@@ -1421,7 +1423,13 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
             ${b ? `<span class="text-xs px-2 py-0.5 rounded-full font-bold ${b.cls}">${b.val}</span>` : ''}
           </button>
         `;
-      }).join('') + `<button type="button" onclick="if(window.__kbLogout)window.__kbLogout()" class="kb-nav-item"><span class="w-5 h-5 rounded-md text-xs flex items-center justify-center font-bold shrink-0 kb-badge-muted">•</span><span class="flex-1 truncate">${t('logout')}</span></button>`;
+      }).join('');
+      const chip = document.getElementById('kbUserChip');
+      if (chip) {
+        const me = kbMeProfile();
+        const nm = (me && (me.display_name || me.email)) || kbUserEmail || t('member');
+        chip.innerHTML = `<span class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 kb-badge-primary">${esc(String(nm).trim().charAt(0) || '؟')}</span><span class="flex-1 min-w-0"><span class="block truncate text-xs font-bold">${esc(nm)}</span><span class="block truncate text-[11px] text-[var(--muted-foreground)]">${kbRole === 'admin' ? t('admin') : t('member')}${kbTempPassPending() ? ' • ⚠️' : ''}</span></span>`;
+      }
     }
 
     // =========================================================================
@@ -1634,7 +1642,36 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
       return `<section dir="${kbDir()}" class="kb-surface rounded-2xl p-4 space-y-2"><h2 class="font-bold">${kbLang === 'en' ? 'Members' : 'الممبرز'}</h2>${mbRows}${otherRows}</section>`;
     }
     function renderSlackPlaceholder() { return `<section dir="${kbDir()}" class="kb-surface rounded-2xl p-8 text-center text-sm text-[var(--muted-foreground)]">${t('slackSoon')}</section>`; }
-    function renderSettingsPlaceholder() { return `<section dir="${kbDir()}" class="kb-surface rounded-2xl p-8 text-center text-sm text-[var(--muted-foreground)]">${t('settingsSoon')}</section>`; }
+    function kbMeProfile(){ return kbProfiles.find(x => x.id === kbUserId) || null; }
+    function kbTempPassPending(){ const em = kbUserEmail || ((kbMeProfile()||{}).email) || ''; return !!em && localStorage.getItem('kb_pass_changed_' + em) !== '1'; }
+    function renderSettings() {
+      const me = kbMeProfile();
+      const email = kbUserEmail || (me && me.email) || '—';
+      const name = (me && me.display_name) || email;
+      const tempPending = kbTempPassPending();
+      const row = (k, v) => `<div class="flex items-center justify-between gap-3 py-2 border-b border-[var(--border)] last:border-0"><span class="text-xs text-[var(--muted-foreground)]">${k}</span><span class="text-sm font-bold truncate" dir="auto">${esc(v)}</span></div>`;
+      return `<section dir="${kbDir()}" class="max-w-2xl mx-auto space-y-3">
+        <div class="kb-surface rounded-2xl p-4">
+          <h2 class="font-bold mb-1">${t('account')}</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mb-2">${t('accountSub')}</p>
+          ${row(t('nameLbl'), name)}${row(t('emailLbl'), email)}${row(t('roleLbl'), kbRole === 'admin' ? t('admin') : t('member'))}
+        </div>
+        <div class="kb-surface rounded-2xl p-4 space-y-3">
+          <h2 class="font-bold">${t('prefs')}</h2>
+          <div class="flex items-center justify-between gap-3"><span class="text-sm">${t('langLbl')}</span><button type="button" onclick="kbToggleLang()" class="kb-btn-secondary px-3 py-1.5 text-xs font-bold cursor-pointer">${kbLang === 'en' ? '🌐 عربي' : '🌐 EN'}</button></div>
+          <div class="flex items-center justify-between gap-3"><span class="text-sm">${t('themeLbl')} • ${kbTheme === 'dark' ? t('darkLbl') : t('lightLbl')}</span><button type="button" onclick="kbToggleTheme();render()" class="kb-btn-secondary px-3 py-1.5 text-xs font-bold cursor-pointer">${kbTheme === 'dark' ? '☀️ ' + t('lightLbl') : '🌙 ' + t('darkLbl')}</button></div>
+        </div>
+        <div class="kb-surface rounded-2xl p-4 space-y-3">
+          <h2 class="font-bold">${t('security')}</h2>
+          ${tempPending ? `<p class="text-xs font-bold" style="color:#b45309">${t('tempWarn')}</p>` : `<p class="text-xs text-[var(--muted-foreground)]">${t('passOk')}</p>`}
+          <button type="button" onclick="if(window.__kbOpenChangePassword)window.__kbOpenChangePassword()" class="px-4 py-2 rounded-full text-xs font-bold text-white cursor-pointer" style="background:${tempPending ? '#b45309' : '#374151'}">${tempPending ? t('changePassTemp') : t('changePass')}</button>
+        </div>
+        <div class="kb-surface rounded-2xl p-4 space-y-3">
+          <h2 class="font-bold">${t('sessionLbl')}</h2>
+          <button type="button" onclick="if(window.__kbLogout)window.__kbLogout()" class="kb-btn-secondary px-4 py-2 text-xs font-bold cursor-pointer">${t('logout')}</button>
+        </div>
+      </section>`;
+    }
     function renderOverview() {
       if (kbRole === 'admin') {
         const d = kbAdminData();
@@ -5094,7 +5131,7 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
       else if (currentSection === 'admin') main.innerHTML = renderAdmin();
       else if (currentSection === 'members') main.innerHTML = renderMembersPlaceholder();
       else if (currentSection === 'slack') main.innerHTML = renderSlackPlaceholder();
-      else if (currentSection === 'settings') main.innerHTML = renderSettingsPlaceholder();
+      else if (currentSection === 'settings') main.innerHTML = renderSettings();
       kbRenderBell(); kbTranslateDom(main);
     }
 
@@ -5110,7 +5147,6 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
   <p id="kb-msg" style="color:#fca5a5;min-height:20px"></p>
  </div>
 </div>
-<div id="kb-userbar" style="display:none;position:fixed;bottom:14px;left:14px;z-index:99998;background:#111827;color:#fff;padding:8px 12px;border-radius:999px;font-family:system-ui;font-size:13px"></div>
 <div id="kb-chpass-modal" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);align-items:center;justify-content:center;font-family:system-ui">
  <div style="background:#111827;color:#fff;padding:24px;border-radius:16px;width:min(92vw,380px);text-align:center">
   <h2 id="kb-chpass-title" style="font-size:19px;margin:0 0 6px">تغيير الباسوورد</h2>
@@ -5127,6 +5163,7 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
 (function(){if(localStorage.getItem('kb_lang')==='en'){var q=function(id){return document.getElementById(id)};q('kb-auth').dir='ltr';q('kb-auth').querySelector('p').textContent='Sign in';q('kb-email').placeholder='Email';q('kb-pass').placeholder='Password';q('kb-login').textContent='Sign in';q('kb-chpass-title').textContent='Change password';q('kb-chpass-hint').textContent='Choose a new password of 8+ characters. Do not share it.';q('kb-newpass').placeholder='New password';q('kb-newpass2').placeholder='Repeat new password';q('kb-chpass-save').textContent='Save new password';q('kb-chpass-cancel').textContent='Cancel';}})();
 const kbSb=window.supabase.createClient('https://uhgowruosjijjicxjrbt.supabase.co','sb_publishable_1v4MZkruJfx2vqyKdeC7oA_WFnSn_zc');
 window.__kbLogout=async()=>{await kbSb.auth.signOut();location.reload()};
+window.__kbOpenChangePassword=()=>{const en=localStorage.getItem('kb_lang')==='en';const q=id=>document.getElementById(id);q('kb-chpass-modal').dir=en?'ltr':'rtl';q('kb-chpass-title').textContent=en?'Change password':'تغيير الباسوورد';q('kb-chpass-hint').textContent=en?'Choose a new password of 8+ characters. Do not share it.':'اكتب باسوورد جديد 8 حروف أو أكتر، وما تبعتهوش لحد.';q('kb-newpass').placeholder=en?'New password':'الباسوورد الجديد';q('kb-newpass2').placeholder=en?'Repeat new password':'كرر الباسوورد الجديد';q('kb-chpass-save').textContent=en?'Save new password':'حفظ الباسوورد الجديد';q('kb-chpass-cancel').textContent=en?'Cancel':'إلغاء';const md=q('kb-chpass-modal');md.style.display='flex';q('kb-chpass-msg').textContent='';q('kb-newpass').focus()};
 window.__kbAssignClient=async(dbId,memberId)=>{const{error}=await kbSb.from('clients').update({owner_id:memberId}).eq('id',dbId);if(error){alert(error.message);return}try{const l=JSON.parse(localStorage.getItem('kb_activity')||'[]');l.unshift({ts:new Date().toISOString(),user:'',role:'admin',key:'actAssign',detail:''});localStorage.setItem('kb_activity',JSON.stringify(l.slice(0,200)))}catch(e){}location.reload()};
 
 // ---- Save-back sync: diff board state vs last Supabase snapshot ----
@@ -5199,7 +5236,7 @@ async function kbSyncNow(){
  if(kbSyncAgain){kbSyncAgain=false;kbSyncNow();}
 }
 async function kbShow(user){try{if(!sessionStorage.getItem('kb_login_logged')){sessionStorage.setItem('kb_login_logged','1');const l=JSON.parse(localStorage.getItem('kb_activity')||'[]');l.unshift({ts:new Date().toISOString(),user:user.email||'',role:'',key:'actLogin',detail:''});localStorage.setItem('kb_activity',JSON.stringify(l.slice(0,200)))}}catch(e){}let role='member';let profiles=[];try{const{data}=await kbSb.from('profiles').select('id,email,display_name,role');profiles=data||[];const me=profiles.find(x=>x.id===user.id);if(me)role=me.role}catch(e){}
- if(window.__kbSetRole)window.__kbSetRole(role,user.id,profiles);
+ if(window.__kbSetRole)window.__kbSetRole(role,user.id,profiles,user.email);
  try{const[{data:rows},{data:trows}]=await Promise.all([kbSb.from('clients').select('*'),kbSb.from('tasks').select('*')]);
   const clients=(rows||[]).map(r=>{const b=(r.meta&&r.meta.boardClient)||{};return Object.assign({campaigns:[],packages:[],driveFolders:[]},b,{dbId:r.id,ownerId:r.owner_id||null,name:r.name,serviceCategory:r.service||b.serviceCategory||'',contractStart:r.contract_start||b.contractStart||'',contractEnd:r.contract_end||b.contractEnd||''})});
   const byDb={};clients.forEach(c=>byDb[c.dbId]=c.id);
@@ -5208,11 +5245,7 @@ async function kbShow(user){try{if(!sessionStorage.getItem('kb_login_logged')){s
   tasks.forEach(t=>{const cl=clients.find(c=>c.id===t.clientId);kbSnap.tasks[t.id]={key:JSON.stringify(kbTaskPayload(t,cl?cl.dbId:null)),clientDbId:cl?cl.dbId:null};});
   kbRemoteReady=true;
   if(window.__kbApplyRemote)window.__kbApplyRemote(clients,tasks);}catch(e){}
- document.getElementById('kb-auth').style.display='none';const b=document.getElementById('kb-userbar');b.style.display='block';
- const kbEn=localStorage.getItem('kb_lang')==='en';const kbPassChanged=localStorage.getItem('kb_pass_changed_'+user.email)==='1';
- b.innerHTML=user.email+' · '+(kbEn?(role==='admin'?'Admin':'Member'):(role==='admin'?'أدمن':'ممبر'))+' <button id="kb-chpass" style="margin-inline-start:8px;background:'+(kbPassChanged?'#374151':'#b45309')+';color:#fff;border:0;border-radius:999px;padding:4px 10px;cursor:pointer">'+(kbEn?'Change password':(kbPassChanged?'غيّر الباسوورد':'⚠️ غيّر الباسوورد المؤقت'))+'</button> <button id="kb-out" style="margin-inline-start:8px;background:#374151;color:#fff;border:0;border-radius:999px;padding:4px 10px;cursor:pointer">'+(kbEn?'Logout':'خروج')+'</button>';
- document.getElementById('kb-chpass').onclick=()=>{const md=document.getElementById('kb-chpass-modal');md.style.display='flex';document.getElementById('kb-chpass-msg').textContent='';document.getElementById('kb-newpass').focus()};
- document.getElementById('kb-out').onclick=async()=>{await kbSb.auth.signOut();location.reload()};}
+ document.getElementById('kb-auth').style.display='none';}
 kbSb.auth.getSession().then(({data})=>{if(data.session)kbShow(data.session.user)});
 document.getElementById('kb-login').onclick=async()=>{const m=document.getElementById('kb-msg');m.textContent='...';
  const{data,error}=await kbSb.auth.signInWithPassword({email:kbEmail(),password:kbPass()});
