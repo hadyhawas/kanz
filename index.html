@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>كنوز بورد | Kunuz Board</title>
+  <script>try{if(localStorage.getItem('kb_theme')==='dark')document.documentElement.classList.add('kb-dark');}catch(e){}</script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { box-sizing: border-box; }
@@ -210,16 +211,28 @@
   .kb-admin-overview .kb-admin-main-box>div:last-child,.kb-admin-overview .kb-admin-short-box>div:last-child{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
   .kb-admin-overview .kb-kpi-card{padding:8px 14px;height:100%}
   .kb-admin-empty{padding:14px 10px;text-align:center;font-size:12px;font-weight:600;color:var(--muted-foreground);border:1px dashed var(--border);border-radius:12px}
-  .kb-jira-card{background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+  .kb-jira-card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .kb-jira-head{padding:14px 16px 6px}.kb-jira-head h2{font-size:15px;font-weight:800}.kb-jira-head p{font-size:12px;color:var(--muted-foreground);margin-top:2px}
-.kb-bar-track{height:18px;background:#e5e7eb;border-radius:4px;overflow:hidden;flex:1}.kb-bar-fill{height:100%;background:#4b5563;border-radius:4px;min-width:2px}
+.kb-bar-track{height:18px;background:color-mix(in srgb,var(--foreground) 14%,var(--card));border-radius:4px;overflow:hidden;flex:1}.kb-bar-fill{height:100%;background:color-mix(in srgb,var(--foreground) 55%,var(--card));border-radius:4px;min-width:2px}
 .kb-kpi-icon{width:34px;height:34px;border-radius:50%;background:var(--secondary);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
 .kb-kpi-card{transition:transform .12s ease,border-color .12s ease}.kb-kpi-card:hover{transform:translateY(-1px);border-color:var(--primary)}
   </style>
 <style>:root{--background:#f3f5f9;--foreground:#111827;--card:#ffffff;--border:#dbe1ea;--primary:#1d4ed8;--primary-foreground:#fff;--secondary:#e8edf5;--secondary-foreground:#1f2937;--muted-foreground:#64748b;--sidebar:#0f1e3a;--success:#16a34a;--warning:#d97706;--error:#dc2626;--link:#2563eb;--placeholder:#94a3b8}
 body{background:var(--background)!important;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
 .kb-surface,[class*="card"]{background:var(--card)}
-button{cursor:pointer}input,select,textarea{background:#fff;color:#111827}
+button{cursor:pointer}input,select,textarea{background:var(--card);color:var(--foreground)}
+:root{color-scheme:light}
+html.kb-dark{color-scheme:dark;--background:#0b1220;--foreground:#e5eaf3;--card:#141e30;--border:#26334d;--primary:#3b82f6;--primary-foreground:#fff;--secondary:#1e2a42;--secondary-foreground:#dbe4f3;--muted-foreground:#93a3bb;--sidebar:#0a1428;--success:#4ade80;--warning:#fbbf24;--error:#f87171;--link:#60a5fa;--placeholder:#64748b}
+html.kb-dark body{background:var(--background)!important;color:var(--foreground)}
+html.kb-dark input,html.kb-dark select,html.kb-dark textarea{background:#0f1930;color:var(--foreground);border-color:var(--border)}
+html.kb-dark .kb-jira-card{box-shadow:0 1px 3px rgba(0,0,0,.45)}
+html.kb-dark #kb-auth{background:#060b16!important}
+html.kb-dark #kb-auth>div{background:#111c30!important}
+html:not(.kb-dark) #kb-auth{background:#eef2f8!important;color:#111827!important}
+html:not(.kb-dark) #kb-auth>div{background:#ffffff!important;box-shadow:0 8px 30px rgba(16,24,40,.12)}
+html:not(.kb-dark) #kb-auth p{color:#64748b!important}
+html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!important;border-color:#dbe1ea!important}
+html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!important}
 </style></head>
 <body class="bg-[var(--background)] text-[var(--foreground)]">
   <!-- Outer shell dir="ltr": Fixed LEFT Sidebar + RIGHT Main Screen -->
@@ -267,6 +280,7 @@ button{cursor:pointer}input,select,textarea{background:#fff;color:#111827}
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="kbThemeBtn" onclick="kbToggleTheme()" class="kb-btn-secondary px-3 py-1.5 text-xs font-bold cursor-pointer" aria-label="Dark / Light">🌙</button>
           <button type="button" id="kbLangBtn" onclick="kbToggleLang()" class="kb-btn-secondary px-3 py-1.5 text-xs font-bold cursor-pointer">🌐 EN</button>
           <span id="todayPill" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full kb-badge-muted font-medium"></span>
           <button type="button" onclick="openAddClientModal()" class="kb-btn-primary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer">
@@ -1211,6 +1225,12 @@ button{cursor:pointer}input,select,textarea{background:#fff;color:#111827}
     function kbDir(){ return kbLang === 'en' ? 'ltr' : 'rtl'; }
     function kbToggleLang(){ kbLang = kbLang === 'en' ? 'ar' : 'en'; localStorage.setItem('kb_lang', kbLang); render(); }
     window.kbToggleLang = kbToggleLang;
+    // Dark/light theme (CSS variables, saved choice)
+    let kbTheme = localStorage.getItem('kb_theme') === 'dark' ? 'dark' : 'light';
+    function kbApplyTheme(){ document.documentElement.classList.toggle('kb-dark', kbTheme === 'dark'); const tb = document.getElementById('kbThemeBtn'); if (tb) tb.textContent = kbTheme === 'dark' ? '☀️' : '🌙'; }
+    function kbToggleTheme(){ kbTheme = kbTheme === 'dark' ? 'light' : 'dark'; localStorage.setItem('kb_theme', kbTheme); kbApplyTheme(); }
+    window.kbToggleTheme = kbToggleTheme;
+    kbApplyTheme();
     const SECTIONS = [
       {
         id: 'overview', labelEn: 'Overview', num: '1', label: 'الأوفر فيو', subtitle: 'الشاشة الرئيسية — تاسكات اليوم، العملاء الأكتيف، Camp.، Calendar',
@@ -4957,7 +4977,7 @@ button{cursor:pointer}input,select,textarea{background:#fff;color:#111827}
       const sec = SECTIONS.find(s => s.id === currentSection) || SECTIONS[0];
       const isAdminOverview = currentSection === 'overview' && kbRole === 'admin';
       document.documentElement.dir = kbDir(); document.documentElement.lang = kbLang;
-      const lb = document.getElementById('kbLangBtn'); if (lb) lb.textContent = kbLang === 'en' ? '🌐 عربي' : '🌐 EN';
+      const lb = document.getElementById('kbLangBtn'); if (lb) lb.textContent = kbLang === 'en' ? '🌐 عربي' : '🌐 EN'; kbApplyTheme();
       const ncl = document.getElementById('kbNewClientLbl'); if (ncl) ncl.textContent = t('newClient');
       const acl = document.getElementById('kbAddClientLbl'); if (acl) acl.textContent = t('addClient');
       document.getElementById('pageTitle').textContent = kbLang === 'en' ? (sec.labelEn || sec.label) : (isAdminOverview ? 'Overview' : sec.label);
