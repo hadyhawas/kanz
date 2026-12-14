@@ -888,7 +888,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
     // App Runtime State
     // =========================================================================
     let state = loadState();
-    window.__kbApplyRemote = function(clients, tasks){ state.clients = clients; state.tasks = tasks; render(); };
+    window.__kbApplyRemote = function(clients, tasks){ clients.forEach(kbApplyAzzrk); state.clients = clients; state.tasks = tasks; saveState(); render(); };
     window.__kbGetState = function(){ return state; };
     window.__kbRerender = function(){ render(); };
     window.__kbToast = function(m,t){ showToast(m,t); };
@@ -1221,8 +1221,8 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
     // i18n AR/EN (sidebar + overview + header + login)
     let kbLang = localStorage.getItem('kb_lang') === 'en' ? 'en' : 'ar';
     const KB_I18N = {
-      ar:{newClient:'عميل جديد',addClient:'إضافة عميل جديد',logout:'لوج اوت',kpiNew:'عملاء جدد محتاجين توزيع',kpiTasks:'تاسكات النهاردة',kpiRenew:'تجديدات الشهر',kpiStopped:'حملات واقفة بمشكلة',newClients:'العملاء الجدد',newClientsSub:'لسه ما اتوزعوش على ممبر',noNew:'لا يوجد عملاء جدد محتاجين توزيع',assignTo:'وزّع على…',needAssign:'محتاج توزيع',todayTasks:'تاسكات اليوم',teamTasksSub:'التيم كله — متقسمة بالممبر، والمتأخر أحمر',noTasks:'لا توجد تاسكات لليوم',meAdmin:'أنا (الأدمن)',late:'متأخرة',today:'النهاردة',more:'أخرى',renewals:'أقرب تجديدات',under7:'أقل من 7 أيام',allClients:'كل العملاء',noContracts:'لا توجد عقود قريبة',campSummary:'ملخص الحملات',allCamps:'كل الحملات',running:'شغالة',stopped:'واقفة',all:'الكل',noCamps:'لا توجد حملات بعد',calendar:'الكاليندر',fullCalendar:'الكاليندر الكامل',meetingToday:'اجتماع النهاردة',daysLeft:'باقي',day:'يوم',noMeet:'لا اجتماعات النهاردة ولا مناسبات قريبة',taskStatus:'حالة التاسكات',taskStatusSub:'نظرة سريعة على حالة شغل التيم',done:'مكتملة',inProg:'جاري العمل',pending:'قيد الانتظار',overdue:'متأخرة',taskUnit:'تاسك',noTasksReg:'لسه مفيش تاسكات مسجلة',workload:'حمل شغل التيم',workloadSub:'مين ماسك إيه — عملاء وتاسكات مفتوحة',unassigned:'غير موزع',clientUnit:'عميل',serviceSplit:'العملاء حسب الخدمة',serviceSplitSub:'تقسيمة العملاء على أنواع الخدمات',recent:'آخر نشاط',recentSub:'أحدث العقود والتاسكات المسجلة',contractStarted:'بدأ عقد ',taskAdded:'اتضافت تاسك: ',noActivity:'لسه مفيش نشاط مسجل',member:'ممبر',admin:'أدمن'},
-      en:{newClient:'New client',addClient:'Add new client',logout:'Logout',kpiNew:'New clients to assign',kpiTasks:"Today's tasks",kpiRenew:'Renewals this month',kpiStopped:'Stopped campaigns',newClients:'New clients',newClientsSub:'Not assigned to a member yet',noNew:'No new clients waiting for assignment',assignTo:'Assign to…',needAssign:'Needs assignment',todayTasks:"Today's tasks",teamTasksSub:'Whole team — grouped by member, overdue in red',noTasks:'No tasks for today',meAdmin:'Me (Admin)',late:'Overdue',today:'Today',more:'more',renewals:'Nearest renewals',under7:'under 7 days',allClients:'All clients',noContracts:'No contracts ending soon',campSummary:'Campaigns summary',allCamps:'All campaigns',running:'Running',stopped:'Stopped',all:'Total',noCamps:'No campaigns yet',calendar:'Calendar',fullCalendar:'Full calendar',meetingToday:'Meeting today',daysLeft:'in',day:'days',noMeet:'No meetings today or upcoming occasions',taskStatus:'Task status',taskStatusSub:'Quick look at team work status',done:'Completed',inProg:'In progress',pending:'Pending',overdue:'Overdue',taskUnit:'tasks',noTasksReg:'No tasks recorded yet',workload:'Team workload',workloadSub:'Who holds what — clients and open tasks',unassigned:'Unassigned',clientUnit:'clients',serviceSplit:'Clients by service',serviceSplitSub:'Client split by service type',recent:'Recent activity',recentSub:'Latest contracts and recorded tasks',contractStarted:'Contract started: ',taskAdded:'Task added: ',noActivity:'No activity recorded yet',member:'Member',admin:'Admin'}
+      ar:{newClient:'عميل جديد',addClient:'إضافة عميل جديد',logout:'لوج اوت',kpiNew:'عملاء جدد محتاجين توزيع',kpiTasks:'تاسكات النهاردة',kpiRenew:'تجديدات الشهر',kpiStopped:'حملات واقفة بمشكلة',newClients:'العملاء الجدد',newClientsSub:'مش موزعين في أزرق ولا على البورد',noNew:'لا يوجد عملاء جدد محتاجين توزيع',assignTo:'وزّع على…',needAssign:'محتاج توزيع',todayTasks:'تاسكات اليوم',teamTasksSub:'التيم كله — متقسمة بالممبر، والمتأخر أحمر',noTasks:'لا توجد تاسكات لليوم',meAdmin:'أنا (الأدمن)',late:'متأخرة',today:'النهاردة',more:'أخرى',renewals:'أقرب تجديدات',under7:'أقل من 7 أيام',allClients:'كل العملاء',noContracts:'لا توجد عقود قريبة',campSummary:'ملخص الحملات',allCamps:'كل الحملات',running:'شغالة',stopped:'واقفة',all:'الكل',noCamps:'لا توجد حملات بعد',calendar:'الكاليندر',fullCalendar:'الكاليندر الكامل',meetingToday:'اجتماع النهاردة',daysLeft:'باقي',day:'يوم',noMeet:'لا اجتماعات النهاردة ولا مناسبات قريبة',taskStatus:'حالة التاسكات',taskStatusSub:'نظرة سريعة على حالة شغل التيم',done:'مكتملة',inProg:'جاري العمل',pending:'قيد الانتظار',overdue:'متأخرة',taskUnit:'تاسك',noTasksReg:'لسه مفيش تاسكات مسجلة',workload:'حمل شغل التيم',workloadSub:'مين ماسك إيه — عملاء وتاسكات مفتوحة',unassigned:'غير موزع',clientUnit:'عميل',serviceSplit:'العملاء حسب الخدمة',serviceSplitSub:'تقسيمة العملاء على أنواع الخدمات',recent:'آخر نشاط',recentSub:'أحدث العقود والتاسكات المسجلة',contractStarted:'بدأ عقد ',taskAdded:'اتضافت تاسك: ',noActivity:'لسه مفيش نشاط مسجل',member:'ممبر',admin:'أدمن',mbOwner:'الميديا باير',azzrkActive:'أكتيف في أزرق',azzrkNotActive:'مش أكتيف في أزرق',notRegistered:'لسه ما سجلش في البورد',registered:'مسجل في البورد'},
+      en:{newClient:'New client',addClient:'Add new client',logout:'Logout',kpiNew:'New clients to assign',kpiTasks:"Today's tasks",kpiRenew:'Renewals this month',kpiStopped:'Stopped campaigns',newClients:'New clients',newClientsSub:'Not distributed in Azzrk or on the board',noNew:'No new clients waiting for assignment',assignTo:'Assign to…',needAssign:'Needs assignment',todayTasks:"Today's tasks",teamTasksSub:'Whole team — grouped by member, overdue in red',noTasks:'No tasks for today',meAdmin:'Me (Admin)',late:'Overdue',today:'Today',more:'more',renewals:'Nearest renewals',under7:'under 7 days',allClients:'All clients',noContracts:'No contracts ending soon',campSummary:'Campaigns summary',allCamps:'All campaigns',running:'Running',stopped:'Stopped',all:'Total',noCamps:'No campaigns yet',calendar:'Calendar',fullCalendar:'Full calendar',meetingToday:'Meeting today',daysLeft:'in',day:'days',noMeet:'No meetings today or upcoming occasions',taskStatus:'Task status',taskStatusSub:'Quick look at team work status',done:'Completed',inProg:'In progress',pending:'Pending',overdue:'Overdue',taskUnit:'tasks',noTasksReg:'No tasks recorded yet',workload:'Team workload',workloadSub:'Who holds what — clients and open tasks',unassigned:'Unassigned',clientUnit:'clients',serviceSplit:'Clients by service',serviceSplitSub:'Client split by service type',recent:'Recent activity',recentSub:'Latest contracts and recorded tasks',contractStarted:'Contract started: ',taskAdded:'Task added: ',noActivity:'No activity recorded yet',member:'Member',admin:'Admin',mbOwner:'Media Buyer',azzrkActive:'Active in Azzrk',azzrkNotActive:'Not active in Azzrk',notRegistered:'Not registered on the board yet',registered:'Registered on the board'}
     };
     function t(k){ return (KB_I18N[kbLang] && KB_I18N[kbLang][k]) || KB_I18N.ar[k] || k; }
     function kbDir(){ return kbLang === 'en' ? 'ltr' : 'rtl'; }
@@ -1234,6 +1234,23 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
     function kbToggleTheme(){ kbTheme = kbTheme === 'dark' ? 'light' : 'dark'; localStorage.setItem('kb_theme', kbTheme); kbApplyTheme(); }
     window.kbToggleTheme = kbToggleTheme;
     kbApplyTheme();
+
+    // Azzrk distribution (MB only, synced 2026-12-14) — matched by client name, no client IDs
+    const KB_MB_MEMBERS = ['منى محمد سعد','محمد مجدى المتولى بركات','على محمد على المرشدى','مصطفى احمد ابراهيم احمد'];
+    const KB_AZZRK_DIST = {
+      'منى محمد سعد': ['هند محمد العتيبي','اشواق عيضه الحارثي','ايمان حسين ال علي','جميله صالح عيسى محمد','زاهر إبراهيم الرواشده'],
+      'محمد مجدى المتولى بركات': ['سارة خالد عبدالله ألغوينم','اكرم محمد مندوره','ليلي راجح السبيعي','حسن بن محمد بن ناصر التميمي','صالحه مذكور الجحدلي'],
+      'على محمد على المرشدى': ['عائشة فلاح محمد المحمادي','أفنان فهد السيف','مروج عبدالرحيم الحسيني'],
+      'مصطفى احمد ابراهيم احمد': ['خالد ناصر المالحي','محمد بن أحمد شحاته','امل صالح حسن']
+    };
+    const KB_AZZRK_NOT_ACTIVE = ['عبدالرازق عبدالقوي ثابت ناصر','هلا مسهوج العنزى','اسماعيل وائل سيد','ماجد عبد الله الحمدي','محمد سالم الصعيري'];
+    function kbNormAr(x){ return String(x||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim(); }
+    const KB_AZZRK_MAP = {};
+    Object.entries(KB_AZZRK_DIST).forEach(([owner,names])=>names.forEach(n=>{ KB_AZZRK_MAP[kbNormAr(n)] = { mbOwner: owner, azzrkStatus: 'active' }; }));
+    KB_AZZRK_NOT_ACTIVE.forEach(n=>{ KB_AZZRK_MAP[kbNormAr(n)] = { mbOwner: '', azzrkStatus: 'not-active' }; });
+    function kbApplyAzzrk(c){ const hit = KB_AZZRK_MAP[kbNormAr(c && c.name)]; if (hit) { c.mbOwner = hit.mbOwner; c.azzrkStatus = hit.azzrkStatus; } return c; }
+    function kbAzzrkBadge(c){ if (!c || !c.azzrkStatus) return ''; const active = c.azzrkStatus === 'active'; return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${active ? 'kb-badge-success' : 'kb-badge-error'}">${active ? t('azzrkActive') : t('azzrkNotActive')}</span>`; }
+    function kbMbOwnerLine(c){ if (!c || (!c.mbOwner && !c.azzrkStatus)) return ''; return `<div class="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted-foreground)]">${c.mbOwner ? `<span>${t('mbOwner')}: <strong class="text-[var(--foreground)]">${esc(c.mbOwner)}</strong></span>` : ''}${kbAzzrkBadge(c)}</div>`; }
     const SECTIONS = [
       {
         id: 'overview', labelEn: 'Overview', num: '1', label: 'الأوفر فيو', subtitle: 'الشاشة الرئيسية — تاسكات اليوم، العملاء الأكتيف، Camp.، Calendar',
@@ -1359,11 +1376,12 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
     // Admin overview data — computed once per render, shared by KPI strip + boxes
     function kbAdminData() {
       const today = localTodayStr();
-      const fresh = state.clients.filter(c => !c.ownerId);
+      state.clients.forEach(kbApplyAzzrk);
+      const fresh = state.clients.filter(c => !c.ownerId && !c.mbOwner && c.azzrkStatus !== 'not-active');
       const items = [];
       state.liveTasks.filter(t => !t.done).forEach(t => items.push({ title: t.title, due: t.dueDate || today, assigneeId: kbUserId, clientName: '' }));
       state.tasks.filter(t => t.status !== 'done' && ((t.endDate && t.endDate <= today) || (t.startDate && t.startDate <= today && (t.openEnded || !t.endDate || t.endDate >= today))))
-        .forEach(t => items.push({ title: t.title, due: t.endDate || today, assigneeId: t.assigneeId || null, clientName: getClientName(t.clientId) }));
+        .forEach(t => { const cl = getClient(t.clientId); items.push({ title: t.title, due: t.endDate || today, assigneeId: t.assigneeId || null, mbOwner: (cl && cl.mbOwner) || '', clientName: getClientName(t.clientId) }); });
       const thisMonth = today.slice(0, 7);
       const renewalsMonth = state.clients.filter(c => c.contractEnd && c.contractEnd.slice(0, 7) === thisMonth && !isClientExpired(c));
       const sortedRenewals = getClientsSortedByEndDate(state.clients.filter(c => c.contractEnd && !isClientExpired(c)));
@@ -1414,7 +1432,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
       const today = d.today;
       const items = d.items;
       const groups = {};
-      items.forEach(it => { const k = it.assigneeId || 'none'; (groups[k] = groups[k] || []).push(it); });
+      items.forEach(it => { const k = it.assigneeId || (it.mbOwner ? 'mb:' + it.mbOwner : 'none'); (groups[k] = groups[k] || []).push(it); });
       const keys = Object.keys(groups).sort((a, b) => (a === kbUserId ? -1 : b === kbUserId ? 1 : a === 'none' ? 1 : b === 'none' ? -1 : kbProfileName(a).localeCompare(kbProfileName(b), 'ar')));
       return `
         <section dir="${kbDir()}" class="kb-surface kb-quad-box kb-admin-main-box rounded-2xl overflow-hidden">
@@ -1430,7 +1448,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
                 const shown = sorted.slice(0, 3);
                 return `
               <div>
-                <div class="font-bold text-xs mb-1.5">${esc(k === kbUserId ? t('meAdmin') : kbProfileName(k === 'none' ? null : k))} <span class="text-[var(--muted-foreground)]">(${sorted.length})</span></div>
+                <div class="font-bold text-xs mb-1.5">${esc(k === kbUserId ? t('meAdmin') : k.startsWith('mb:') ? k.slice(3) : kbProfileName(k === 'none' ? null : k))} <span class="text-[var(--muted-foreground)]">(${sorted.length})</span></div>
                 <div class="space-y-1.5">${shown.map(it => {
                   const late = it.due < today;
                   return `<div class="px-3 py-2 rounded-xl border flex items-center justify-between gap-2" style="${late ? 'border-color: color-mix(in srgb, var(--error) 45%, transparent); background: color-mix(in srgb, var(--error) 6%, var(--card));' : 'border-color: var(--border);'}">
@@ -1513,8 +1531,9 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
         </div></section>`;
     }
     function renderBoxWorkload(d) {
-      const rows = kbProfiles.map(pr => ({ name: pr.id===kbUserId ? t('meAdmin') : (pr.display_name||pr.email), clients: state.clients.filter(c=>c.ownerId===pr.id).length, tasks: state.tasks.filter(t=>t.assigneeId===pr.id && t.status!=='done').length }));
-      rows.push({ name: t('unassigned'), clients: d.fresh.length, tasks: state.tasks.filter(t=>!t.assigneeId && t.status!=='done').length });
+      const rows = KB_MB_MEMBERS.map(name => ({ name, clients: state.clients.filter(c=>c.mbOwner===name).length, tasks: state.tasks.filter(t=>t.status!=='done' && !t.assigneeId && (getClient(t.clientId)||{}).mbOwner===name).length }));
+      rows.push({ name: t('meAdmin'), clients: state.clients.filter(c=>c.ownerId===kbUserId).length, tasks: state.tasks.filter(t=>t.assigneeId===kbUserId && t.status!=='done').length });
+      rows.push({ name: t('unassigned'), clients: d.fresh.length, tasks: state.tasks.filter(t=>!t.assigneeId && t.status!=='done' && !(getClient(t.clientId)||{}).mbOwner).length });
       const total = rows.reduce((s,r)=>s+r.clients+r.tasks,0) || 1;
       return `<section dir="${kbDir()}" class="kb-jira-card kb-admin-main-box overflow-hidden">${kbJiraHead(t('workload'),t('workloadSub'))}
         <div class="p-4 overflow-y-auto kb-scroll space-y-3">${rows.map(r=>{const n=r.clients+r.tasks;const pct=Math.round(n/total*100);return `<div><div class="flex justify-between text-sm mb-1"><span class="font-semibold truncate">${esc(r.name)}</span><span class="text-xs text-[var(--muted-foreground)]">${r.clients} ${t('clientUnit')} • ${r.tasks} ${t('taskUnit')}</span></div><div class="flex items-center gap-2"><div class="kb-bar-track"><div class="kb-bar-fill" style="width:${pct}%"></div></div><b class="text-sm w-10">${pct}%</b></div></div>`;}).join('')}</div></section>`;
@@ -1536,11 +1555,20 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
         <div class="p-3 overflow-y-auto kb-scroll space-y-2">${ev.length?ev.slice(0,8).map(e=>`<div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-[var(--border)]"><span class="text-sm truncate">${esc(e.text)}</span><span class="text-xs text-[var(--muted-foreground)] shrink-0">${esc(e.date)}</span></div>`).join(''):'<div class="kb-admin-empty">'+t('noActivity')+'</div>'}</div></section>`;
     }
     function renderMembersPlaceholder() {
-      const rows = kbProfiles.map(pr => {
-        const mine = state.clients.filter(c => c.ownerId === pr.id).length;
-        return `<div class="p-3 rounded-xl border border-[var(--border)] flex items-center justify-between"><span class="font-bold text-sm">${esc(pr.display_name || pr.email)}</span><span class="text-xs text-[var(--muted-foreground)]">${pr.role === 'admin' ? 'أدمن' : 'ممبر'} • ${mine} عميل</span></div>`;
+      state.clients.forEach(kbApplyAzzrk);
+      const matchedProfileIds = new Set();
+      const mbRows = KB_MB_MEMBERS.map(name => {
+        const mine = state.clients.filter(c => c.mbOwner === name);
+        const nameTokens = kbNormAr(name).split(' ');
+        const pr = kbProfiles.find(x => x.role !== 'admin' && nameTokens.filter(tok => kbNormAr(x.display_name || '').split(' ').includes(tok)).length >= 2);
+        if (pr) matchedProfileIds.add(pr.id);
+        return `<div class="p-3 rounded-xl border border-[var(--border)] space-y-1"><div class="flex items-center justify-between gap-2"><span class="font-bold text-sm">${esc(name)}</span><span class="text-xs text-[var(--muted-foreground)]">${t('mbOwner')} • ${mine.length} ${t('clientUnit')} • ${pr ? t('registered') : t('notRegistered')}</span></div>${mine.length ? `<div class="text-xs text-[var(--muted-foreground)]">${mine.map(c=>esc(c.name)).join(' • ')}</div>` : ''}</div>`;
       }).join('');
-      return `<section dir="rtl" class="kb-surface rounded-2xl p-4 space-y-2"><h2 class="font-bold">الممبرز</h2>${rows || '<p class="text-sm text-[var(--muted-foreground)]">لسه مفيش ممبرز مسجلين</p>'}</section>`;
+      const otherRows = kbProfiles.filter(pr => !matchedProfileIds.has(pr.id)).map(pr => {
+        const mine = state.clients.filter(c => c.ownerId === pr.id).length;
+        return `<div class="p-3 rounded-xl border border-[var(--border)] flex items-center justify-between"><span class="font-bold text-sm">${esc(pr.display_name || pr.email)}</span><span class="text-xs text-[var(--muted-foreground)]">${pr.role === 'admin' ? t('admin') : t('member')} • ${mine} ${t('clientUnit')}</span></div>`;
+      }).join('');
+      return `<section dir="${kbDir()}" class="kb-surface rounded-2xl p-4 space-y-2"><h2 class="font-bold">${kbLang === 'en' ? 'Members' : 'الممبرز'}</h2>${mbRows}${otherRows}</section>`;
     }
     function renderSlackPlaceholder() { return `<section dir="rtl" class="kb-surface rounded-2xl p-8 text-center text-sm text-[var(--muted-foreground)]">لسه هنربط سلاك</section>`; }
     function renderSettingsPlaceholder() { return `<section dir="rtl" class="kb-surface rounded-2xl p-8 text-center text-sm text-[var(--muted-foreground)]">سيتنج — قريباً</section>`; }
@@ -2202,6 +2230,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
         selectedClientId = null;
       }
 
+      state.clients.forEach(kbApplyAzzrk);
       const q = ui.clientSearch.trim().toLowerCase();
       const sorted = getClientsSortedByEndDate();
 
@@ -2214,7 +2243,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
       const filtered = sorted.filter(c => {
         if (q) {
           const hay = [
-            c.name, c.accountId, c.customerId, c.company, c.serviceCategory,
+            c.name, c.mbOwner, c.accountId, c.customerId, c.company, c.serviceCategory,
             (c.packages || []).join(' '), c.niche, c.location, c.phone, c.email
           ].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
@@ -2318,6 +2347,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
                             </div>
                           ` : ''}
                         </div>
+                        ${kbMbOwnerLine(c)}
                         ${(c.adAccountName || c.businessName || c.pixelName) ? `
                           <div class="text-[11px] text-[var(--muted-foreground)] flex flex-wrap gap-x-2 gap-y-0.5">
                             ${c.adAccountName ? `<span>الحساب: <strong class="text-[var(--foreground)]">${esc(c.adAccountName)}</strong>${c.currency ? ` (${esc(c.currency)})` : ''}</span>` : ''}
@@ -2505,6 +2535,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
                 <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
                   ${esc(c.company || 'Knoz - كنوز')}${c.accountId ? ` • ${esc(c.accountId)}` : ''}${c.customerId ? ` • ${esc(c.customerId)}` : ''}${c.adAccountName ? ` • ${esc(c.adAccountName)}` : ''}${c.currency ? ` • ${esc(c.currency)}` : ''}${c.timezone ? ` • ${esc(c.timezone)}` : ''}
                 </p>
+                <div class="mt-1">${kbMbOwnerLine(kbApplyAzzrk(c))}</div>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
