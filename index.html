@@ -551,7 +551,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
       }
     }
 
-    function saveState() { return true; }
+    function saveState() { try{ if(window.__kbPersist) window.__kbPersist(); }catch(e){} return true; }
 
     // =========================================================================
     // Per-Client Meta Ads Connection Storage & Direct Graph API Sync
@@ -889,6 +889,9 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
     // =========================================================================
     let state = loadState();
     window.__kbApplyRemote = function(clients, tasks){ state.clients = clients; state.tasks = tasks; render(); };
+    window.__kbGetState = function(){ return state; };
+    window.__kbRerender = function(){ render(); };
+    window.__kbToast = function(m,t){ showToast(m,t); };
     let kbRole = 'member'; let kbUserId = null; let kbProfiles = [];
     window.__kbSetRole = function(role, userId, profiles){ kbRole = role || 'member'; kbUserId = userId || null; kbProfiles = Array.isArray(profiles) ? profiles : []; render(); };
     let currentSection = 'overview';
@@ -5020,12 +5023,85 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
 const kbSb=window.supabase.createClient('https://uhgowruosjijjicxjrbt.supabase.co','sb_publishable_1v4MZkruJfx2vqyKdeC7oA_WFnSn_zc');
 window.__kbLogout=async()=>{await kbSb.auth.signOut();location.reload()};
 window.__kbAssignClient=async(dbId,memberId)=>{const{error}=await kbSb.from('clients').update({owner_id:memberId}).eq('id',dbId);if(error){alert(error.message);return}location.reload()};
+
+// ---- Save-back sync: diff board state vs last Supabase snapshot ----
+let kbRemoteReady=false, kbSyncTimer=null, kbSyncRunning=false, kbSyncAgain=false;
+const kbSnap={clients:{},tasks:{}};
+function kbClientPayload(c){const b=Object.assign({},c);delete b.dbId;delete b.ownerId;
+ return {name:c.name,service:c.serviceCategory||null,type:c.tier||null,contract_start:c.contractStart||null,contract_end:c.contractEnd||null,status:c.ownerId?'assigned':'new',meta:{boardClient:b}};}
+function kbTaskPayload(t,dbClientId){return {client_id:dbClientId,title:t.title,assignee_id:t.assigneeId||null,start_date:t.startDate||null,due_date:t.endDate||null,done:t.status==='done'};}
+function kbToastErr(msg){if(window.__kbToast)window.__kbToast(msg,'error');else alert(msg);}
+window.__kbPersist=function(){if(!kbRemoteReady)return;clearTimeout(kbSyncTimer);kbSyncTimer=setTimeout(kbSyncNow,600);};
+async function kbSyncNow(){
+ if(kbSyncRunning){kbSyncAgain=true;return}
+ kbSyncRunning=true;
+ try{
+  const st=window.__kbGetState(); if(!st)return;
+  const errors=[];
+  // clients: insert/update
+  for(const c of st.clients){
+   const payload=kbClientPayload(c); const key=JSON.stringify(payload);
+   if(!c.dbId){
+     const{data,error}=await kbSb.from('clients').insert(payload).select('id').single();
+     if(error){errors.push('عميل '+c.name+': '+error.message);continue}
+     c.dbId=data.id; kbSnap.clients[c.dbId]=key;
+   }else if(kbSnap.clients[c.dbId]!==key){
+     const{error}=await kbSb.from('clients').update(payload).eq('id',c.dbId);
+     if(error){errors.push('عميل '+c.name+': '+error.message);continue}
+     kbSnap.clients[c.dbId]=key;
+   }
+  }
+  // clients: delete (only rows that were in remote snapshot)
+  const liveDb=new Set(st.clients.map(c=>c.dbId).filter(Boolean));
+  for(const dbId of Object.keys(kbSnap.clients)){
+   if(!liveDb.has(dbId)){
+     await kbSb.from('tasks').delete().eq('client_id',dbId);
+     const{error}=await kbSb.from('clients').delete().eq('id',dbId);
+     if(error){errors.push('حذف عميل: '+error.message);continue}
+     delete kbSnap.clients[dbId];
+     Object.keys(kbSnap.tasks).forEach(tid=>{if(kbSnap.tasks[tid].clientDbId===dbId)delete kbSnap.tasks[tid]});
+   }
+  }
+  // tasks: insert/update
+  const byLocal={}; st.clients.forEach(c=>byLocal[c.id]=c);
+  let taskIdChanged=false;
+  for(const t of st.tasks){
+   const cl=byLocal[t.clientId]; if(!cl||!cl.dbId)continue;
+   const payload=kbTaskPayload(t,cl.dbId); const key=JSON.stringify(payload);
+   if(!kbSnap.tasks[t.id]){
+     const{data,error}=await kbSb.from('tasks').insert(payload).select('id').single();
+     if(error){errors.push('تاسك '+t.title+': '+error.message);continue}
+     kbSnap.tasks[data.id]={key,clientDbId:cl.dbId}; t.id=data.id; taskIdChanged=true;
+   }else if(kbSnap.tasks[t.id].key!==key){
+     const{error}=await kbSb.from('tasks').update(payload).eq('id',t.id);
+     if(error){errors.push('تاسك '+t.title+': '+error.message);continue}
+     kbSnap.tasks[t.id]={key,clientDbId:cl.dbId};
+   }
+  }
+  // tasks: delete
+  const liveTaskIds=new Set(st.tasks.map(t=>t.id));
+  for(const tid of Object.keys(kbSnap.tasks)){
+   if(!liveTaskIds.has(tid)){
+     const{error}=await kbSb.from('tasks').delete().eq('id',tid);
+     if(error){errors.push('حذف تاسك: '+error.message);continue}
+     delete kbSnap.tasks[tid];
+   }
+  }
+  if(taskIdChanged&&window.__kbRerender)window.__kbRerender();
+  if(errors.length)kbToastErr('ما اتحفظش في قاعدة البيانات: '+errors[0]+(errors.length>1?' (+'+(errors.length-1)+')':''));
+ }catch(e){kbToastErr('ما اتحفظش في قاعدة البيانات: '+(e&&e.message||e));}
+ kbSyncRunning=false;
+ if(kbSyncAgain){kbSyncAgain=false;kbSyncNow();}
+}
 async function kbShow(user){let role='member';let profiles=[];try{const{data}=await kbSb.from('profiles').select('id,email,display_name,role');profiles=data||[];const me=profiles.find(x=>x.id===user.id);if(me)role=me.role}catch(e){}
  if(window.__kbSetRole)window.__kbSetRole(role,user.id,profiles);
  try{const[{data:rows},{data:trows}]=await Promise.all([kbSb.from('clients').select('*'),kbSb.from('tasks').select('*')]);
   const clients=(rows||[]).map(r=>{const b=(r.meta&&r.meta.boardClient)||{};return Object.assign({campaigns:[],packages:[],driveFolders:[]},b,{dbId:r.id,ownerId:r.owner_id||null,name:r.name,serviceCategory:r.service||b.serviceCategory||'',contractStart:r.contract_start||b.contractStart||'',contractEnd:r.contract_end||b.contractEnd||''})});
   const byDb={};clients.forEach(c=>byDb[c.dbId]=c.id);
   const tasks=(trows||[]).filter(t=>byDb[t.client_id]).map(t=>({id:t.id,clientId:byDb[t.client_id],title:t.title,startDate:t.start_date||'',endDate:t.due_date||'',status:t.done?'done':'pending',assigneeId:t.assignee_id||null}));
+  clients.forEach(c=>kbSnap.clients[c.dbId]=JSON.stringify(kbClientPayload(c)));
+  tasks.forEach(t=>{const cl=clients.find(c=>c.id===t.clientId);kbSnap.tasks[t.id]={key:JSON.stringify(kbTaskPayload(t,cl?cl.dbId:null)),clientDbId:cl?cl.dbId:null};});
+  kbRemoteReady=true;
   if(window.__kbApplyRemote)window.__kbApplyRemote(clients,tasks);}catch(e){}
  document.getElementById('kb-auth').style.display='none';const b=document.getElementById('kb-userbar');b.style.display='block';
  b.innerHTML=user.email+' · '+(localStorage.getItem('kb_lang')==='en'?(role==='admin'?'Admin':'Member'):(role==='admin'?'أدمن':'ممبر'))+' <button id="kb-out" style="margin-inline-start:8px;background:#374151;color:#fff;border:0;border-radius:999px;padding:4px 10px;cursor:pointer">'+(localStorage.getItem('kb_lang')==='en'?'Logout':'خروج')+'</button>';
