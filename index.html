@@ -202,7 +202,10 @@
         max-height: 480px;
       }
     }
-  .kb-admin-overview .kb-quad-box{height:auto;max-height:none;min-height:300px}
+  .kb-admin-overview .kb-quad-box{height:auto;max-height:none;min-height:0}
+  .kb-admin-main-box{max-height:360px;display:flex;flex-direction:column}
+  .kb-admin-short-box{max-height:230px;display:flex;flex-direction:column}
+  .kb-kpi-card{transition:transform .12s ease,border-color .12s ease}.kb-kpi-card:hover{transform:translateY(-1px);border-color:var(--primary)}
   </style>
 <style>:root{--background:#f3f5f9;--foreground:#111827;--card:#ffffff;--border:#dbe1ea;--primary:#1d4ed8;--primary-foreground:#fff;--secondary:#e8edf5;--secondary-foreground:#1f2937;--muted-foreground:#64748b;--sidebar:#0f1e3a;--success:#16a34a;--warning:#d97706;--error:#dc2626;--link:#2563eb;--placeholder:#94a3b8}
 body{background:var(--background)!important;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
@@ -1309,83 +1312,138 @@ button{cursor:pointer}input,select,textarea{background:#fff;color:#111827}
       const pr = kbProfiles.find(x => x.id === id);
       return pr ? (pr.display_name || pr.email || 'ممبر') : 'غير موزعة';
     }
-    function renderBoxNewClients() {
-      const fresh = state.clients.filter(c => !c.ownerId);
-      const members = kbProfiles.filter(x => x.role !== 'admin');
-      return `
-        <section dir="rtl" class="kb-surface kb-quad-box rounded-2xl overflow-hidden">
-          <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
-            <div><h2 class="font-bold text-sm sm:text-[15px]">العملاء الجدد</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">أي عميل جديد ولسه ما اتوزعش على ممبر هيكون هنا</p></div>
-            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${fresh.length ? 'kb-badge-error' : 'kb-badge-muted'}">${fresh.length}</span>
-          </div>
-          <div class="p-3 flex-1 overflow-y-auto kb-scroll space-y-2">
-            ${fresh.length === 0 ? '<div class="py-8 text-center text-xs font-semibold text-[var(--muted-foreground)]">لا يوجد عملاء جدد محتاجين توزيع</div>' :
-              fresh.map(c => `
-              <div class="p-2.5 rounded-xl border border-[var(--border)] flex items-center justify-between gap-2">
-                <button type="button" onclick="navigate('clients', { clientId: '${c.id}' })" class="font-bold text-sm truncate cursor-pointer hover:underline">${esc(c.name)}</button>
-                ${c.dbId && members.length ? `<select onchange="if(this.value&&window.__kbAssignClient)window.__kbAssignClient('${c.dbId}', this.value)" class="kb-input text-xs shrink-0"><option value="">وزّع على…</option>${members.map(m => `<option value="${m.id}">${esc(m.display_name || m.email)}</option>`).join('')}</select>` : '<span class="text-xs text-[var(--muted-foreground)] shrink-0">محتاج توزيع</span>'}
-              </div>`).join('')}
-          </div>
-        </section>`;
-    }
-    function renderBoxTeamTasks() {
+    // Admin overview data — computed once per render, shared by KPI strip + boxes
+    function kbAdminData() {
       const today = localTodayStr();
+      const fresh = state.clients.filter(c => !c.ownerId);
       const items = [];
       state.liveTasks.filter(t => !t.done).forEach(t => items.push({ title: t.title, due: t.dueDate || today, assigneeId: kbUserId, clientName: '' }));
       state.tasks.filter(t => t.status !== 'done' && ((t.endDate && t.endDate <= today) || (t.startDate && t.startDate <= today && (t.openEnded || !t.endDate || t.endDate >= today))))
         .forEach(t => items.push({ title: t.title, due: t.endDate || today, assigneeId: t.assigneeId || null, clientName: getClientName(t.clientId) }));
+      const thisMonth = today.slice(0, 7);
+      const renewalsMonth = state.clients.filter(c => c.contractEnd && c.contractEnd.slice(0, 7) === thisMonth && !isClientExpired(c));
+      const nearestRenewals = getClientsSortedByEndDate(state.clients.filter(c => c.contractEnd && !isClientExpired(c))).slice(0, 5);
+      const allCampaigns = getAllCampaigns();
+      const running = allCampaigns.filter(c => c.status === 'Active');
+      const stopped = allCampaigns.filter(c => c.status === 'Paused' || c.status === 'Ended');
+      const meetingsToday = state.meetings.filter(m => !m.done && m.date === today);
+      return { today, fresh, items, renewalsMonth, nearestRenewals, allCampaigns, running, stopped, meetingsToday };
+    }
+    function renderAdminKpiStrip(d) {
+      const cards = [
+        { label: 'عملاء جدد محتاجين توزيع', val: d.fresh.length, section: 'clients', alert: d.fresh.length > 0 },
+        { label: 'تاسكات النهاردة', val: d.items.length, section: 'tasks', alert: d.items.some(t => t.due < d.today) },
+        { label: 'تجديدات الشهر', val: d.renewalsMonth.length, section: 'clients', alert: false },
+        { label: 'حملات واقفة بمشكلة', val: d.stopped.length, section: 'campaigns', alert: d.stopped.length > 0 }
+      ];
+      return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${cards.map(c => `
+        <button type="button" onclick="navigate('${c.section}')" class="kb-surface kb-kpi-card rounded-2xl border border-[var(--border)] px-4 py-3 text-right cursor-pointer">
+          <div class="text-2xl font-bold leading-none ${c.alert ? 'text-[var(--error)]' : ''}">${c.val}</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1.5">${c.label}</div>
+        </button>`).join('')}</div>`;
+    }
+    function renderBoxNewClients(d) {
+      const fresh = d.fresh;
+      const shown = fresh.slice(0, 6);
+      const members = kbProfiles.filter(x => x.role !== 'admin');
+      return `
+        <section dir="rtl" class="kb-surface kb-quad-box kb-admin-main-box rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+            <div><h2 class="font-bold text-sm sm:text-[15px]">العملاء الجدد</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">لسه ما اتوزعوش على ممبر</p></div>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${fresh.length ? 'kb-badge-error' : 'kb-badge-muted'}">${fresh.length}</span>
+          </div>
+          <div class="p-3 flex-1 overflow-y-auto kb-scroll space-y-2">
+            ${fresh.length === 0 ? '<div class="py-8 text-center text-xs font-semibold text-[var(--muted-foreground)]">لا يوجد عملاء جدد محتاجين توزيع</div>' :
+              shown.map(c => `
+              <div class="p-2.5 rounded-xl border border-[var(--border)] flex items-center justify-between gap-2">
+                <button type="button" onclick="navigate('clients', { clientId: '${c.id}' })" class="font-bold text-sm truncate cursor-pointer hover:underline">${esc(c.name)}</button>
+                ${c.dbId && members.length ? `<select onchange="if(this.value&&window.__kbAssignClient)window.__kbAssignClient('${c.dbId}', this.value)" class="kb-input text-xs shrink-0"><option value="">وزّع على…</option>${members.map(m => `<option value="${m.id}">${esc(m.display_name || m.email)}</option>`).join('')}</select>` : '<span class="text-xs text-[var(--muted-foreground)] shrink-0">محتاج توزيع</span>'}
+              </div>`).join('')}
+            ${fresh.length > shown.length ? `<button type="button" onclick="navigate('clients')" class="w-full text-center text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer py-1">عرض الكل (${fresh.length}) ←</button>` : ''}
+          </div>
+        </section>`;
+    }
+    function renderBoxTeamTasks(d) {
+      const today = d.today;
+      const items = d.items;
       const groups = {};
       items.forEach(it => { const k = it.assigneeId || 'none'; (groups[k] = groups[k] || []).push(it); });
       const keys = Object.keys(groups).sort((a, b) => (a === kbUserId ? -1 : b === kbUserId ? 1 : a === 'none' ? 1 : b === 'none' ? -1 : kbProfileName(a).localeCompare(kbProfileName(b), 'ar')));
       return `
-        <section dir="rtl" class="kb-surface kb-quad-box rounded-2xl overflow-hidden">
+        <section dir="rtl" class="kb-surface kb-quad-box kb-admin-main-box rounded-2xl overflow-hidden">
           <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
             <div><h2 class="font-bold text-sm sm:text-[15px]">تاسكات اليوم</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">تاسكات التيم كله النهاردة والمتأخر — متقسمة بالممبر</p></div>
+            <p class="text-xs text-[var(--muted-foreground)]">التيم كله — متقسمة بالممبر، والمتأخر أحمر</p></div>
             <span class="text-xs font-bold px-2.5 py-0.5 rounded-full kb-badge-primary">${items.length}</span>
           </div>
           <div class="p-3 flex-1 overflow-y-auto kb-scroll space-y-3">
             ${items.length === 0 ? '<div class="py-8 text-center text-xs font-semibold text-[var(--muted-foreground)]">لا توجد تاسكات لليوم</div>' :
-              keys.map(k => `
+              keys.map(k => {
+                const sorted = groups[k].sort((a,b)=>a.due.localeCompare(b.due));
+                const shown = sorted.slice(0, 4);
+                return `
               <div>
-                <div class="font-bold text-xs mb-1.5">${esc(k === kbUserId ? 'أنا (الأدمن)' : kbProfileName(k === 'none' ? null : k))} <span class="text-[var(--muted-foreground)]">(${groups[k].length})</span></div>
-                <div class="space-y-1.5">${groups[k].sort((a,b)=>a.due.localeCompare(b.due)).map(it => {
+                <div class="font-bold text-xs mb-1.5">${esc(k === kbUserId ? 'أنا (الأدمن)' : kbProfileName(k === 'none' ? null : k))} <span class="text-[var(--muted-foreground)]">(${sorted.length})</span></div>
+                <div class="space-y-1.5">${shown.map(it => {
                   const late = it.due < today;
                   return `<div class="px-3 py-2 rounded-xl border flex items-center justify-between gap-2" style="${late ? 'border-color: color-mix(in srgb, var(--error) 45%, transparent); background: color-mix(in srgb, var(--error) 6%, var(--card));' : 'border-color: var(--border);'}">
                     <span class="text-sm truncate">${it.clientName ? esc(it.clientName) + ' — ' : ''}${esc(it.title)}</span>
                     <span class="text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${late ? 'kb-badge-error' : 'kb-badge-warning'}">${late ? 'متأخرة' : 'النهاردة'}</span></div>`;
-                }).join('')}</div>
-              </div>`).join('')}
+                }).join('')}
+                ${sorted.length > shown.length ? `<button type="button" onclick="navigate('tasks')" class="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer">+${sorted.length - shown.length} أخرى ←</button>` : ''}
+                </div>
+              </div>`;}).join('')}
           </div>
         </section>`;
     }
-    function renderBoxSlack() {
+    function renderBoxNearestRenewals(d) {
       return `
-        <section dir="rtl" class="kb-surface kb-quad-box rounded-2xl overflow-hidden">
-          <div class="px-4 py-3 border-b border-[var(--border)] shrink-0"><h2 class="font-bold text-sm sm:text-[15px]">اسلاك</h2></div>
-          <div class="flex-1 flex items-center justify-center p-6 text-center text-sm text-[var(--muted-foreground)]">لسه هنربط سلاك — ممكن تكون بردو الممبر بتاعتي، بس مش هنعمل فيها حاجة دلوقتي</div>
+        <section dir="rtl" class="kb-surface kb-admin-short-box rounded-2xl overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+            <h2 class="font-bold text-sm">أقرب 5 تجديدات</h2>
+            <button type="button" onclick="navigate('clients')" class="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer shrink-0">كل العملاء ←</button>
+          </div>
+          <div class="p-2.5 flex-1 overflow-y-auto kb-scroll space-y-1.5">
+            ${d.nearestRenewals.length === 0 ? '<div class="py-4 text-center text-xs text-[var(--muted-foreground)]">لا توجد عقود قريبة</div>' :
+              d.nearestRenewals.map(c => { const info = getContractInfo(c); return `
+              <button type="button" onclick="navigate('clients', { clientId: '${c.id}' })" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] flex items-center justify-between gap-2 cursor-pointer text-right">
+                <span class="text-sm font-semibold truncate">${esc(c.name)}</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${info.severity === 'danger' ? 'kb-badge-error' : info.severity === 'warning' ? 'kb-badge-warning' : 'kb-badge-muted'}">${esc(info.label)}</span>
+              </button>`;}).join('')}
+          </div>
         </section>`;
     }
-    function renderBoxCampaignsSummary() {
-      const all = getAllCampaigns();
-      const running = all.filter(c => c.status === 'Active');
-      const stopped = all.filter(c => c.status === 'Paused' || c.status === 'Ended');
+    function renderBoxCampaignsSummary(d) {
       return `
-        <section dir="rtl" class="kb-surface kb-quad-box rounded-2xl overflow-hidden">
-          <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
-            <div><h2 class="font-bold text-sm sm:text-[15px]">حملات</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">كل الحملات لكل العملاء — ملخص بس، والتفاصيل في قسم الحملات</p></div>
+        <section dir="rtl" class="kb-surface kb-admin-short-box rounded-2xl overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+            <h2 class="font-bold text-sm">ملخص الحملات</h2>
             <button type="button" onclick="navigate('campaigns')" class="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer shrink-0">كل الحملات ←</button>
           </div>
-          <div class="p-3 flex-1 overflow-y-auto kb-scroll space-y-2">
+          <div class="p-2.5 flex-1 overflow-y-auto kb-scroll space-y-1.5">
             <div class="grid grid-cols-3 gap-2 text-center text-xs">
-              <div class="p-2.5 rounded-lg border border-[var(--border)]"><div class="text-lg font-bold">${running.length}</div>شغالة</div>
-              <div class="p-2.5 rounded-lg border border-[var(--border)]"><div class="text-lg font-bold">${stopped.length}</div>واقفة</div>
-              <div class="p-2.5 rounded-lg border border-[var(--border)]"><div class="text-lg font-bold">${all.length}</div>الكل</div>
+              <div class="p-2 rounded-lg border border-[var(--border)]"><div class="text-lg font-bold">${d.running.length}</div>شغالة</div>
+              <div class="p-2 rounded-lg border border-[var(--border)]"><div class="text-lg font-bold ${d.stopped.length ? 'text-[var(--error)]' : ''}">${d.stopped.length}</div>واقفة</div>
+              <div class="p-2 rounded-lg border border-[var(--border)]"><div class="text-lg font-bold">${d.allCampaigns.length}</div>الكل</div>
             </div>
-            ${stopped.map(c => `<div class="px-3 py-2 rounded-xl border border-[var(--border)] flex items-center justify-between gap-2"><span class="text-sm truncate">${esc(c.clientName)} — ${esc(c.name || c.platform)}</span><span class="text-xs font-bold px-2 py-0.5 rounded-full kb-badge-error shrink-0">${campaignStatusMeta(c.status).ar}</span></div>`).join('')}
-            ${all.length === 0 ? '<div class="py-6 text-center text-xs text-[var(--muted-foreground)]">لا توجد حملات بعد</div>' : ''}
+            ${d.stopped.slice(0, 3).map(c => `<div class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] flex items-center justify-between gap-2"><span class="text-xs truncate">${esc(c.clientName)} — ${esc(c.name || c.platform)}</span><span class="text-xs font-bold px-2 py-0.5 rounded-full kb-badge-error shrink-0">${campaignStatusMeta(c.status).ar}</span></div>`).join('')}
+            ${d.allCampaigns.length === 0 ? '<div class="py-3 text-center text-xs text-[var(--muted-foreground)]">لا توجد حملات بعد</div>' : ''}
+          </div>
+        </section>`;
+    }
+    function renderBoxMiniCalendar(d) {
+      const occasions = getUpcomingOccasions(3);
+      return `
+        <section dir="rtl" class="kb-surface kb-admin-short-box rounded-2xl overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+            <h2 class="font-bold text-sm">الكاليندر</h2>
+            <button type="button" onclick="navigate('calendar')" class="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer shrink-0">الكاليندر الكامل ←</button>
+          </div>
+          <div class="p-2.5 flex-1 overflow-y-auto kb-scroll space-y-1.5">
+            ${d.meetingsToday.length ? d.meetingsToday.slice(0, 3).map(m => `<div class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] flex items-center justify-between gap-2"><span class="text-xs font-semibold truncate">اجتماع النهاردة — ${esc(getClientName(m.clientId) || m.topic || '')}</span></div>`).join('') : ''}
+            ${occasions.map(o => { const days = diffDaysISO(d.today, o.date); return `<div class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] flex items-center justify-between gap-2"><span class="text-xs truncate">${esc(o.title)}</span><span class="text-xs font-bold px-2 py-0.5 rounded-full kb-badge-warning shrink-0">${days === 0 ? 'النهاردة' : 'باقي ' + days + ' يوم'}</span></div>`;}).join('')}
+            ${!d.meetingsToday.length && !occasions.length ? '<div class="py-4 text-center text-xs text-[var(--muted-foreground)]">لا اجتماعات النهاردة ولا مناسبات قريبة</div>' : ''}
           </div>
         </section>`;
     }
@@ -1400,14 +1458,19 @@ button{cursor:pointer}input,select,textarea{background:#fff;color:#111827}
     function renderSettingsPlaceholder() { return `<section dir="rtl" class="kb-surface rounded-2xl p-8 text-center text-sm text-[var(--muted-foreground)]">سيتنج — قريباً</section>`; }
     function renderOverview() {
       if (kbRole === 'admin') {
+        const d = kbAdminData();
         return `
-        <div id="overviewGrid" dir="rtl" class="kb-admin-overview grid grid-cols-1 lg:grid-cols-2 gap-4">
-          ${renderBoxNewClients()}
-          ${renderBoxTeamTasks()}
-          ${renderBoxActiveClients('العملاء — بترتيب التجديد')}
-          ${renderBoxSlack()}
-          ${renderBoxOverviewCalendar()}
-          ${renderBoxCampaignsSummary()}
+        <div id="overviewGrid" dir="rtl" class="kb-admin-overview space-y-3">
+          ${renderAdminKpiStrip(d)}
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            ${renderBoxNewClients(d)}
+            ${renderBoxTeamTasks(d)}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            ${renderBoxNearestRenewals(d)}
+            ${renderBoxCampaignsSummary(d)}
+            ${renderBoxMiniCalendar(d)}
+          </div>
         </div>`;
       }
       return `
