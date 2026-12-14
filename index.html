@@ -210,7 +210,11 @@
   .kb-admin-overview .kb-admin-main-box>div:last-child,.kb-admin-overview .kb-admin-short-box>div:last-child{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
   .kb-admin-overview .kb-kpi-card{padding:8px 14px;height:100%}
   .kb-admin-empty{padding:14px 10px;text-align:center;font-size:12px;font-weight:600;color:var(--muted-foreground);border:1px dashed var(--border);border-radius:12px}
-  .kb-kpi-card{transition:transform .12s ease,border-color .12s ease}.kb-kpi-card:hover{transform:translateY(-1px);border-color:var(--primary)}
+  .kb-jira-card{background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.kb-jira-head{padding:14px 16px 6px}.kb-jira-head h2{font-size:15px;font-weight:800}.kb-jira-head p{font-size:12px;color:var(--muted-foreground);margin-top:2px}
+.kb-bar-track{height:18px;background:#e5e7eb;border-radius:4px;overflow:hidden;flex:1}.kb-bar-fill{height:100%;background:#4b5563;border-radius:4px;min-width:2px}
+.kb-kpi-icon{width:34px;height:34px;border-radius:50%;background:var(--secondary);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.kb-kpi-card{transition:transform .12s ease,border-color .12s ease}.kb-kpi-card:hover{transform:translateY(-1px);border-color:var(--primary)}
   </style>
 <style>:root{--background:#f3f5f9;--foreground:#111827;--card:#ffffff;--border:#dbe1ea;--primary:#1d4ed8;--primary-foreground:#fff;--secondary:#e8edf5;--secondary-foreground:#1f2937;--muted-foreground:#64748b;--sidebar:#0f1e3a;--success:#16a34a;--warning:#d97706;--error:#dc2626;--link:#2563eb;--placeholder:#94a3b8}
 body{background:var(--background)!important;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
@@ -1338,15 +1342,16 @@ button{cursor:pointer}input,select,textarea{background:#fff;color:#111827}
     }
     function renderAdminKpiStrip(d) {
       const cards = [
-        { label: 'عملاء جدد محتاجين توزيع', val: d.fresh.length, section: 'clients', alert: d.fresh.length > 0 },
-        { label: 'تاسكات النهاردة', val: d.items.length, section: 'tasks', alert: d.items.some(t => t.due < d.today) },
-        { label: 'تجديدات الشهر', val: d.renewalsMonth.length, section: 'clients', alert: false },
-        { label: 'حملات واقفة بمشكلة', val: d.stopped.length, section: 'campaigns', alert: d.stopped.length > 0 }
+        { icon: '◉', label: 'عملاء جدد محتاجين توزيع', val: d.fresh.length, section: 'clients', alert: d.fresh.length > 0 },
+        { icon: '☑', label: 'تاسكات النهاردة', val: d.items.length, section: 'tasks', alert: d.items.some(t => t.due < d.today) },
+        { icon: '↻', label: 'تجديدات الشهر', val: d.renewalsMonth.length, section: 'clients', alert: false },
+        { icon: '⚠', label: 'حملات واقفة بمشكلة', val: d.stopped.length, section: 'campaigns', alert: d.stopped.length > 0 }
       ];
       return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${cards.map(c => `
-        <button type="button" onclick="navigate('${c.section}')" class="kb-surface kb-kpi-card rounded-2xl border border-[var(--border)] px-4 py-3 text-right cursor-pointer">
-          <div class="text-2xl font-bold leading-none ${c.alert ? 'text-[var(--error)]' : ''}">${c.val}</div>
-          <div class="text-xs text-[var(--muted-foreground)] mt-1.5">${c.label}</div>
+        <button type="button" onclick="navigate('${c.section}')" class="kb-jira-card kb-kpi-card px-4 py-3 text-right cursor-pointer flex items-center gap-3">
+          <span class="kb-kpi-icon">${c.icon}</span>
+          <span><span class="block text-2xl font-bold leading-none ${c.alert ? 'text-[var(--error)]' : ''}">${c.val}</span>
+          <span class="block text-xs text-[var(--muted-foreground)] mt-1.5">${c.label}</span></span>
         </button>`).join('')}</div>`;
     }
     function renderBoxNewClients(d) {
@@ -1453,6 +1458,47 @@ button{cursor:pointer}input,select,textarea{background:#fff;color:#111827}
           </div>
         </section>`;
     }
+
+    function kbJiraHead(title, sub) { return `<div class="kb-jira-head shrink-0"><h2>${title}</h2><p>${sub}</p></div>`; }
+    function renderBoxStatusDonut(d) {
+      const today = d.today;
+      const all = state.tasks.map(t => ({ status: t.status, end: t.endDate })).concat(state.liveTasks.map(t => ({ status: t.done ? 'done' : 'pending', end: t.dueDate })));
+      const segs = [
+        { label: 'مكتملة', val: all.filter(t => t.status === 'done').length, color: '#16a34a' },
+        { label: 'جاري العمل', val: all.filter(t => t.status === 'in_progress').length, color: '#2563eb' },
+        { label: 'قيد الانتظار', val: all.filter(t => t.status !== 'done' && t.status !== 'in_progress' && !(t.end && t.end < today)).length, color: '#9333ea' },
+        { label: 'متأخرة', val: all.filter(t => t.status !== 'done' && t.status !== 'in_progress' && t.end && t.end < today).length, color: '#dc2626' }
+      ];
+      const total = segs.reduce((s,x)=>s+x.val,0); const C = 2*Math.PI*52; let off = 0;
+      const arcs = total ? segs.filter(s=>s.val>0).map(s=>{ const len=C*s.val/total; const a=`<circle cx="70" cy="70" r="52" fill="none" stroke="${s.color}" stroke-width="20" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`; off+=len; return a; }).join('') : '<circle cx="70" cy="70" r="52" fill="none" stroke="#e5e7eb" stroke-width="20"/>';
+      return `<section dir="rtl" class="kb-jira-card kb-admin-main-box overflow-hidden">${kbJiraHead('حالة التاسكات','نظرة سريعة على حالة شغل التيم')}
+        <div class="p-3 flex items-center gap-4 overflow-y-auto kb-scroll">
+          <svg viewBox="0 0 140 140" class="w-36 h-36 shrink-0">${arcs}<text x="70" y="68" text-anchor="middle" font-size="24" font-weight="800" fill="#111827">${total}</text><text x="70" y="88" text-anchor="middle" font-size="11" fill="#64748b">تاسك</text></svg>
+          <div class="flex-1 space-y-2">${total===0?'<div class="kb-admin-empty">لسه مفيش تاسكات مسجلة</div>':segs.map(s=>`<div class="flex items-center justify-between text-sm"><span><span class="inline-block w-3 h-3 rounded-sm ml-1.5" style="background:${s.color}"></span>${s.label}</span><b>${s.val}</b></div>`).join('')}</div>
+        </div></section>`;
+    }
+    function renderBoxWorkload(d) {
+      const rows = kbProfiles.map(pr => ({ name: pr.id===kbUserId ? 'أنا (الأدمن)' : (pr.display_name||pr.email), clients: state.clients.filter(c=>c.ownerId===pr.id).length, tasks: state.tasks.filter(t=>t.assigneeId===pr.id && t.status!=='done').length }));
+      rows.push({ name: 'غير موزع', clients: d.fresh.length, tasks: state.tasks.filter(t=>!t.assigneeId && t.status!=='done').length });
+      const total = rows.reduce((s,r)=>s+r.clients+r.tasks,0) || 1;
+      return `<section dir="rtl" class="kb-jira-card kb-admin-main-box overflow-hidden">${kbJiraHead('حمل شغل التيم','مين ماسك إيه — عملاء وتاسكات مفتوحة')}
+        <div class="p-4 overflow-y-auto kb-scroll space-y-3">${rows.map(r=>{const n=r.clients+r.tasks;const pct=Math.round(n/total*100);return `<div><div class="flex justify-between text-sm mb-1"><span class="font-semibold truncate">${esc(r.name)}</span><span class="text-xs text-[var(--muted-foreground)]">${r.clients} عميل • ${r.tasks} تاسك</span></div><div class="flex items-center gap-2"><div class="kb-bar-track"><div class="kb-bar-fill" style="width:${pct}%"></div></div><b class="text-sm w-10">${pct}%</b></div></div>`;}).join('')}</div></section>`;
+    }
+    function renderBoxServiceSplit(d) {
+      const cats = ['SEO + Media','Media','Influencer'].map((c,i)=>({label:c,val:state.clients.filter(x=>x.serviceCategory===c).length,color:['#2563eb','#9333ea','#d97706'][i]}));
+      const max = Math.max(1,...cats.map(c=>c.val));
+      return `<section dir="rtl" class="kb-jira-card kb-admin-main-box overflow-hidden">${kbJiraHead('العملاء حسب الخدمة','تقسيمة العملاء على أنواع الخدمات')}
+        <div class="p-4 overflow-y-auto kb-scroll"><div class="flex items-end justify-around h-44 border-b border-[var(--border)]">${cats.map(c=>`<div class="flex flex-col items-center gap-1 w-20"><b>${c.val}</b><div class="w-14 rounded-t" style="height:${Math.max(4,c.val/max*130)}px;background:${c.color}"></div></div>`).join('')}</div>
+        <div class="flex justify-around pt-2">${cats.map(c=>`<span class="text-xs font-semibold w-20 text-center">${c.label}</span>`).join('')}</div></div></section>`;
+    }
+    function renderBoxRecentActivity(d) {
+      const ev = [];
+      state.clients.filter(c=>c.contractStart).forEach(c=>ev.push({date:c.contractStart,text:'بدأ عقد '+c.name}));
+      state.liveTasks.filter(t=>t.createdAt).forEach(t=>ev.push({date:t.createdAt,text:'اتضافت تاسك: '+t.title}));
+      ev.sort((a,b)=>b.date.localeCompare(a.date));
+      return `<section dir="rtl" class="kb-jira-card kb-admin-main-box overflow-hidden">${kbJiraHead('آخر نشاط','أحدث العقود والتاسكات المسجلة')}
+        <div class="p-3 overflow-y-auto kb-scroll space-y-2">${ev.length?ev.slice(0,8).map(e=>`<div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-[var(--border)]"><span class="text-sm truncate">${esc(e.text)}</span><span class="text-xs text-[var(--muted-foreground)] shrink-0">${esc(e.date)}</span></div>`).join(''):'<div class="kb-admin-empty">لسه مفيش نشاط مسجل</div>'}</div></section>`;
+    }
     function renderMembersPlaceholder() {
       const rows = kbProfiles.map(pr => {
         const mine = state.clients.filter(c => c.ownerId === pr.id).length;
@@ -1471,6 +1517,14 @@ button{cursor:pointer}input,select,textarea{background:#fff;color:#111827}
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
             ${renderBoxNewClients(d)}
             ${renderBoxTeamTasks(d)}
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            ${renderBoxStatusDonut(d)}
+            ${renderBoxWorkload(d)}
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            ${renderBoxServiceSplit(d)}
+            ${renderBoxRecentActivity(d)}
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             ${renderBoxNearestRenewals(d)}
