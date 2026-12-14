@@ -1546,16 +1546,16 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
         if (h.level === 'red') rows.push({ sev: 3, html: `<button type="button" onclick="navigate('clients', { clientId: '${c.id}' })" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] flex items-center justify-between gap-2 cursor-pointer text-start"><span class="flex items-center gap-2 min-w-0">${kbHealthDot(c)}<span class="text-sm truncate"><b>${esc(c.name)}</b> — ${esc(h.reasons.join(' • '))}</span></span><span class="text-xs font-bold px-2 py-0.5 rounded-full kb-badge-error shrink-0">${t('healthRisk')}</span></button>` });
       });
       rows.sort((a, b) => b.sev - a.sev);
-      return `<section dir="${kbDir()}" class="kb-jira-card overflow-hidden">${kbJiraHead('⚡ ' + t('decisions'), t('decisionsSub'))}
-        <div class="p-3 space-y-1.5 max-h-72 overflow-y-auto kb-scroll">${rows.length ? rows.map(r => r.html).join('') : `<div class="py-4 text-center text-sm font-bold" style="color: var(--success)">${t('decisionsEmpty')}</div>`}</div></section>`;
+      return `<section dir="${kbDir()}" class="kb-jira-card kb-admin-main-box overflow-hidden">${kbJiraHead('⚡ ' + t('decisions'), t('decisionsSub'))}
+        <div class="p-3 space-y-1.5 flex-1 min-h-0 overflow-y-auto kb-scroll">${rows.length ? rows.map(r => r.html).join('') : `<div class="py-4 text-center text-sm font-bold" style="color: var(--success)">${t('decisionsEmpty')}</div>`}</div></section>`;
     }
-    function renderBoxNewClients(d) {
+    function renderBoxNewClients(d, sizeClass = 'kb-admin-main-box') {
       const fresh = d.fresh;
       const shown = fresh; // all unassigned clients scroll inside the fixed-height box
       const members = kbProfiles.filter(x => x.role !== 'admin');
       const least = kbLeastLoaded(members);
       return `
-        <section dir="${kbDir()}" class="kb-surface kb-quad-box kb-admin-main-box rounded-2xl overflow-hidden">
+        <section dir="${kbDir()}" class="kb-surface kb-quad-box ${sizeClass} rounded-2xl overflow-hidden">
           <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
             <div><h2 class="font-bold text-sm sm:text-[15px]">${t('newClients')}</h2>
             <p class="text-xs text-[var(--muted-foreground)]">${t('newClientsSub')}</p></div>
@@ -1751,12 +1751,12 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
         const d = kbAdminData();
         return `
         <div id="overviewGrid" dir="${kbDir()}" class="kb-admin-overview space-y-3">
-          ${renderBoxDecisions(d)}
           ${renderAdminKpiStrip(d)}
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            ${renderBoxNewClients(d)}
+            ${renderBoxDecisions(d)}
             ${renderBoxTeamTasks(d)}
           </div>
+          ${renderBoxNewClients(d, 'kb-admin-short-box')}
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
             ${renderBoxStatusDonut(d)}
             ${renderBoxWorkload(d)}
