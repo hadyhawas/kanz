@@ -206,8 +206,7 @@
   .kb-admin-overview .kb-quad-box{height:auto;min-height:0}
   .kb-admin-overview>.grid{align-items:stretch}
   .kb-admin-overview .kb-admin-main-box,.kb-admin-overview .kb-admin-short-box{width:100%;min-width:0;display:flex;flex-direction:column;overflow:hidden}
-  .kb-admin-overview .kb-admin-main-box{height:clamp(280px,40vh,380px);max-height:380px}
-  .kb-admin-overview .kb-admin-short-box{height:clamp(200px,27vh,250px);max-height:250px}
+  .kb-admin-overview .kb-admin-main-box,.kb-admin-overview .kb-admin-short-box{height:clamp(300px,38vh,340px);max-height:340px}
   .kb-admin-overview .kb-admin-main-box>div:last-child,.kb-admin-overview .kb-admin-short-box>div:last-child{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
   .kb-admin-overview .kb-kpi-card{padding:8px 14px;height:100%}
   .kb-admin-empty{padding:14px 10px;text-align:center;font-size:12px;font-weight:600;color:var(--muted-foreground);border:1px dashed var(--border);border-radius:12px}
@@ -1564,9 +1563,9 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
           <div class="p-3 flex-1 overflow-y-auto kb-scroll space-y-2">
             ${fresh.length === 0 ? '<div class="kb-admin-empty">'+t('noNew')+'</div>' :
               shown.map(c => `
-              <div class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] flex items-center justify-between gap-2">
-                <button type="button" onclick="navigate('clients', { clientId: '${c.id}' })" class="font-bold text-[13px] truncate cursor-pointer hover:underline flex items-center gap-1.5">${kbHealthDot(c)}${esc(c.name)}</button>
-                ${c.dbId && members.length ? `<select onchange="if(this.value&&window.__kbAssignClient)window.__kbAssignClient('${c.dbId}', this.value)" class="kb-input text-xs shrink-0"><option value="">${t('assignTo')}</option>${members.map(m => { const ld = kbMemberLoad(m); const isLeast = least && least.m.id === m.id; return `<option value="${m.id}">${esc(m.display_name || m.email)} (${ld.clients} ${t('clientUnit')} • ${ld.tasks} ${t('taskUnit')})${isLeast ? ' ★ ' + t('leastLoaded') : ''}</option>`; }).join('')}</select>` : '<span class="text-xs text-[var(--muted-foreground)] shrink-0">'+t('needAssign')+'</span>'}
+              <div class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="navigate('clients', { clientId: '${c.id}' })" class="font-bold text-[13px] truncate cursor-pointer hover:underline flex items-center gap-1.5 min-w-0">${kbHealthDot(c)}${esc(c.name)}</button>
+                ${c.dbId && members.length ? `<select onchange="if(this.value&&window.__kbAssignClient)window.__kbAssignClient('${c.dbId}', this.value)" class="kb-input text-xs flex-1 min-w-[150px] max-w-full"><option value="">${t('assignTo')}</option>${members.map(m => { const ld = kbMemberLoad(m); const isLeast = least && least.m.id === m.id; return `<option value="${m.id}">${esc(m.display_name || m.email)} (${ld.clients} ${t('clientUnit')} • ${ld.tasks} ${t('taskUnit')})${isLeast ? ' ★ ' + t('leastLoaded') : ''}</option>`; }).join('')}</select>` : '<span class="text-xs text-[var(--muted-foreground)] shrink-0">'+t('needAssign')+'</span>'}
               </div>`).join('')}
           </div>
         </section>`;
@@ -1756,19 +1755,19 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
             ${renderBoxDecisions(d)}
             ${renderBoxTeamTasks(d)}
           </div>
-          ${renderBoxNewClients(d, 'kb-admin-short-box')}
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             ${renderBoxStatusDonut(d)}
             ${renderBoxWorkload(d)}
+            ${renderBoxNewClients(d, 'kb-admin-main-box')}
           </div>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             ${renderBoxOverviewCalendar('kb-admin-main-box')}
             ${renderBoxNearestRenewals(d, 'kb-admin-main-box')}
+            ${renderBoxRecentActivity(d, 'kb-admin-main-box')}
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            ${renderBoxRecentActivity(d, 'kb-admin-short-box')}
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             ${renderBoxCampaignsSummary(d)}
-            ${renderBoxServiceSplit(d, 'kb-admin-short-box')}
+            ${renderBoxServiceSplit(d, 'kb-admin-main-box')}
           </div>
         </div>`;
       }
