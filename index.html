@@ -280,6 +280,14 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <div class="relative hidden md:block">
+            <input id="kbSearchInput" type="search" oninput="kbSearchInput(this.value)" onfocus="kbSearchInput(this.value)" class="kb-input text-xs w-52" placeholder="بحث سريع…">
+            <div id="kbSearchResults" class="hidden absolute top-full mt-1 inset-inline-start-0 w-80 max-h-96 overflow-y-auto kb-surface rounded-xl border border-[var(--border)] shadow-xl z-50 p-1"></div>
+          </div>
+          <div class="relative">
+            <button type="button" id="kbBellBtn" onclick="kbToggleBell()" class="kb-btn-secondary px-3 py-1.5 text-xs font-bold cursor-pointer relative" aria-label="Notifications">🔔<span id="kbBellCount" class="hidden absolute -top-1.5 -inset-inline-end-1.5 min-w-4 h-4 px-0.5 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center"></span></button>
+            <div id="kbBellPanel" class="hidden absolute top-full mt-1 inset-inline-end-0 w-80 max-h-96 overflow-y-auto kb-surface rounded-xl border border-[var(--border)] shadow-xl z-50 p-1"></div>
+          </div>
           <button type="button" id="kbThemeBtn" onclick="kbToggleTheme()" class="kb-btn-secondary px-3 py-1.5 text-xs font-bold cursor-pointer" aria-label="Dark / Light">🌙</button>
           <button type="button" id="kbLangBtn" onclick="kbToggleLang()" class="kb-btn-secondary px-3 py-1.5 text-xs font-bold cursor-pointer">🌐 EN</button>
           <span id="todayPill" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full kb-badge-muted font-medium"></span>
@@ -1235,6 +1243,61 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
     window.kbToggleTheme = kbToggleTheme;
     kbApplyTheme();
 
+
+    // ===== Search / Notifications / Activity / extra i18n =====
+    Object.assign(KB_I18N.ar,{searchPh:'بحث سريع: عميل، تاسك، ميديا باير…',notifications:'التنبيهات',noNotifs:'مفيش تنبيهات',contractEnding:'عقد بيخلص خلال',contractEnded:'عقد خلص من',overdueTask:'تاسك متأخرة',newUnassigned:'عميل جديد محتاج توزيع',clientsLbl:'العملاء',tasksLbl:'التاسكات',noResults:'مفيش نتائج',slackSoon:'لسه هنربط سلاك',settingsSoon:'سيتنج — قريباً',actLogin:'سجل دخول',actClientAdd:'أضاف عميل: ',actClientEdit:'عدّل عميل: ',actClientDel:'حذف عميل: ',actTaskAdd:'أضاف تاسك: ',actTaskEdit:'عدّل تاسك: ',actTaskDel:'حذف تاسك: ',actAssign:'وزّع عميل'});
+    Object.assign(KB_I18N.en,{searchPh:'Quick search: client, task, media buyer…',notifications:'Notifications',noNotifs:'No notifications',contractEnding:'contract ends in',contractEnded:'contract ended',overdueTask:'Overdue task',newUnassigned:'New client needs assignment',clientsLbl:'Clients',tasksLbl:'Tasks',noResults:'No results',slackSoon:'Slack connection coming soon',settingsSoon:'Settings — coming soon',actLogin:'Signed in',actClientAdd:'Added client: ',actClientEdit:'Edited client: ',actClientDel:'Deleted client: ',actTaskAdd:'Added task: ',actTaskEdit:'Edited task: ',actTaskDel:'Deleted task: ',actAssign:'Assigned a client'});
+    function kbActivity(){ try{ return JSON.parse(localStorage.getItem('kb_activity')||'[]'); }catch(e){ return []; } }
+    function kbLogActivity(key, detail){
+      try{
+        const me = kbProfiles.find(x=>x.id===kbUserId);
+        const list = kbActivity();
+        list.unshift({ts:new Date().toISOString(), user:(me&&(me.email||me.display_name))||'', role:kbRole, key:key, detail:detail||''});
+        localStorage.setItem('kb_activity', JSON.stringify(list.slice(0,200)));
+      }catch(e){}
+    }
+    window.__kbLogActivity = kbLogActivity;
+    function kbNotifications(){
+      const today = localTodayStr(); const out=[];
+      state.clients.forEach(kbApplyAzzrk);
+      state.clients.forEach(c=>{ const i=getContractInfo(c); if(i.hasEnd && i.daysRemaining!==null && i.daysRemaining<30) out.push({sev:i.daysRemaining<7?'red':'orange', text:c.name+' — '+(i.daysRemaining<0? t('contractEnded')+' '+Math.abs(i.daysRemaining)+' '+t('day') : t('contractEnding')+' '+i.daysRemaining+' '+t('day')), go:"navigate('clients',{clientId:'"+c.id+"'})"}); });
+      state.tasks.filter(x=>x.status!=='done' && x.endDate && x.endDate<today).forEach(x=>out.push({sev:'red', text:t('overdueTask')+': '+x.title+(getClientName(x.clientId)?' — '+getClientName(x.clientId):''), go:"navigate('tasks')"}));
+      state.liveTasks.filter(x=>!x.done && x.dueDate && x.dueDate<today).forEach(x=>out.push({sev:'red', text:t('overdueTask')+': '+x.title, go:"navigate('tasks')"}));
+      state.clients.filter(c=>!c.ownerId && !c.mbOwner && c.azzrkStatus!=='not-active').forEach(c=>out.push({sev:'orange', text:t('newUnassigned')+': '+c.name, go:"navigate('clients',{clientId:'"+c.id+"'})"}));
+      return out.sort((a,b)=>(a.sev===b.sev?0:a.sev==='red'?-1:1));
+    }
+    function kbRenderBell(){
+      const n=kbNotifications(); const badge=document.getElementById('kbBellCount');
+      if(badge){ badge.textContent=n.length; badge.classList.toggle('hidden', n.length===0); }
+      const panel=document.getElementById('kbBellPanel');
+      if(panel) panel.innerHTML='<div class="px-2.5 py-2 font-bold text-sm">'+t('notifications')+' ('+n.length+')</div>'+(n.length?n.map(x=>'<button type="button" onclick="kbToggleBell(true);'+x.go+'" class="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[var(--muted)] text-xs flex gap-2"><span>'+(x.sev==='red'?'🔴':'🟠')+'</span><span>'+esc(x.text)+'</span></button>').join(''):'<div class="px-2.5 py-3 text-xs text-[var(--muted-foreground)]">'+t('noNotifs')+'</div>');
+      const si=document.getElementById('kbSearchInput'); if(si) si.placeholder=t('searchPh');
+    }
+    function kbToggleBell(close){ const p=document.getElementById('kbBellPanel'); if(!p)return; if(close){p.classList.add('hidden');return;} kbRenderBell(); p.classList.toggle('hidden'); }
+    window.kbToggleBell=kbToggleBell;
+    function kbSearchInput(q){
+      const box=document.getElementById('kbSearchResults'); if(!box)return;
+      q=kbNormAr(q||'').toLowerCase();
+      if(!q){ box.classList.add('hidden'); return; }
+      state.clients.forEach(kbApplyAzzrk);
+      const cs=state.clients.filter(c=>kbNormAr(c.name+' '+(c.mbOwner||'')+' '+(c.service||'')).toLowerCase().includes(q)).slice(0,8);
+      const ts=state.tasks.filter(x=>kbNormAr(x.title+' '+getClientName(x.clientId)).toLowerCase().includes(q)).slice(0,8);
+      box.innerHTML=(cs.length?'<div class="px-2.5 py-1.5 text-[11px] font-bold text-[var(--muted-foreground)]">'+t('clientsLbl')+'</div>'+cs.map(c=>'<button type="button" onclick="document.getElementById(\'kbSearchResults\').classList.add(\'hidden\');navigate(\'clients\',{clientId:\''+c.id+'\'})" class="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[var(--muted)] text-xs"><strong>'+esc(c.name)+'</strong>'+(c.mbOwner?' <span class="text-[var(--muted-foreground)]">— '+esc(c.mbOwner)+'</span>':'')+'</button>').join(''):'')
+        +(ts.length?'<div class="px-2.5 py-1.5 text-[11px] font-bold text-[var(--muted-foreground)]">'+t('tasksLbl')+'</div>'+ts.map(x=>'<button type="button" onclick="document.getElementById(\'kbSearchResults\').classList.add(\'hidden\');navigate(\'tasks\')" class="w-full text-start px-2.5 py-2 rounded-lg hover:bg-[var(--muted)] text-xs">'+esc(x.title)+(getClientName(x.clientId)?' <span class="text-[var(--muted-foreground)]">— '+esc(getClientName(x.clientId))+'</span>':'')+'</button>').join(''):'')
+        +(!cs.length&&!ts.length?'<div class="px-2.5 py-3 text-xs text-[var(--muted-foreground)]">'+t('noResults')+'</div>':'');
+      box.classList.remove('hidden');
+    }
+    window.kbSearchInput=kbSearchInput;
+    document.addEventListener('click',e=>{ ['kbSearchResults','kbBellPanel'].forEach(id=>{ const el=document.getElementById(id); if(el && !el.contains(e.target) && e.target.id!=='kbSearchInput' && e.target.id!=='kbBellBtn' && !e.target.closest('#kbBellBtn')) el.classList.add('hidden'); }); });
+    // EN DOM translation for remaining sections (labels only; client data untouched as dictionary is label phrases)
+    const KB_EN_DICT=[['العملاء الأكتيف','Active clients'],['تاسكات اليوم','Today tasks'],['لا توجد تاسكات','No tasks'],['إجمالي العملاء النشطين','Total active clients'],['عقود تنتهي خلال الشهر','Contracts ending this month'],['منتهي','Expired'],['باقي','in'],['يوم','days'],['بحث عن عميل','Search clients'],['كل العملاء','All clients'],['تفاصيل العميل','Client details'],['الحملات','Campaigns'],['حملة','Campaign'],['شغالة','Running'],['موقوفة','Paused'],['مسودة','Draft'],['الميزانية','Budget'],['المصروف','Spend'],['لا توجد حملات','No campaigns'],['التاسكات','Tasks'],['مهمة سريعة','Quick task'],['إضافة مهمة','Add task'],['مكتملة','Completed'],['جاري العمل','In progress'],['قيد الانتظار','Pending'],['متأخرة','Overdue'],['الكاليندر','Calendar'],['يوم','Day'],['أسبوع','Week'],['شهر','Month'],['اجتماع','Meeting'],['الاجتماعات','Meetings'],['اجتماع جديد','New meeting'],['لا توجد اجتماعات','No meetings'],['التقارير','Reports'],['تقرير أسبوعي','Weekly report'],['تقرير شهري','Monthly report'],['لا توجد تقارير','No reports'],['الممبرز','Members'],['العملاء','Clients'],['حفظ','Save'],['إلغاء','Cancel'],['حذف','Delete'],['تعديل','Edit'],['إضافة','Add'],['جديد','New'],['الكل','All'],['الحالة','Status'],['الخدمة','Service'],['بداية العقد','Contract start'],['نهاية العقد','Contract end'],['العقد','Contract'],['الباقة','Package'],['المنصة','Platform'],['تاريخ البدء','Start date'],['تاريخ الانتهاء','End date'],['العنوان','Title'],['الوصف','Description'],['ملاحظات','Notes'],['إغلاق','Close'],['بحث','Search'],['تصفية','Filter'],['عرض الكل','View all'],['قريباً','Coming soon'],['إعدادات','Settings'],['النسخ الاحتياطي','Backup'],['سلاسل المهام','Task chains'],['عميل جديد','New client'],['إضافة عميل جديد','Add new client'],['لا يوجد','None'],['غير موزع','Unassigned'],['الميديا باير','Media Buyer'],['أكتيف في أزرق','Active in Azzrk'],['مش أكتيف في أزرق','Not active in Azzrk'],['درايف','Drive'],['المجلدات','Folders'],['البريف','Brief'],['التصميمات','Creatives'],['العقود','Contracts'],['المنتجات','Products'],['أخرى','Other'],['مناسبات سعودية','Saudi occasions'],['انتهاء عقد','Contract end'],['اليوم','Today'],['غداً','Tomorrow'],['أمس','Yesterday']];
+    function kbTranslateDom(root){
+      if(kbLang!=='en'||!root) return;
+      const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(n=>{ let v=n.nodeValue; if(!/[\u0600-\u06FF]/.test(v)) return; KB_EN_DICT.forEach(([ar,en])=>{ if(v.includes(ar)) v=v.split(ar).join(en); }); n.nodeValue=v; });
+      root.querySelectorAll('[placeholder]').forEach(el=>{ let v=el.placeholder; KB_EN_DICT.forEach(([ar,en])=>{ v=v.split(ar).join(en); }); el.placeholder=v; });
+    }
     // Azzrk distribution (MB only, synced 2026-12-14) — matched by client name, no client IDs
     const KB_MB_MEMBERS = ['منى محمد سعد','محمد مجدى المتولى بركات','على محمد على المرشدى','مصطفى احمد ابراهيم احمد'];
     const KB_AZZRK_DIST = {
@@ -1550,6 +1613,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
       const ev = [];
       state.clients.filter(c=>c.contractStart).forEach(c=>ev.push({date:c.contractStart,text:t('contractStarted')+c.name}));
       state.liveTasks.filter(t=>t.createdAt).forEach(t=>ev.push({date:t.createdAt,text:t('taskAdded')+t.title}));
+      kbActivity().forEach(a=>ev.push({date:(a.ts||'').slice(0,10),text:(a.user?a.user+' — ':'')+t(a.key)+(a.detail||'')}));
       ev.sort((a,b)=>b.date.localeCompare(a.date));
       return `<section dir="${kbDir()}" class="kb-jira-card ${sizeClass} overflow-hidden">${kbJiraHead(t('recent'),t('recentSub'))}
         <div class="p-3 overflow-y-auto kb-scroll space-y-2">${ev.length?ev.slice(0,8).map(e=>`<div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-[var(--border)]"><span class="text-sm truncate">${esc(e.text)}</span><span class="text-xs text-[var(--muted-foreground)] shrink-0">${esc(e.date)}</span></div>`).join(''):'<div class="kb-admin-empty">'+t('noActivity')+'</div>'}</div></section>`;
@@ -1570,8 +1634,8 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
       }).join('');
       return `<section dir="${kbDir()}" class="kb-surface rounded-2xl p-4 space-y-2"><h2 class="font-bold">${kbLang === 'en' ? 'Members' : 'الممبرز'}</h2>${mbRows}${otherRows}</section>`;
     }
-    function renderSlackPlaceholder() { return `<section dir="rtl" class="kb-surface rounded-2xl p-8 text-center text-sm text-[var(--muted-foreground)]">لسه هنربط سلاك</section>`; }
-    function renderSettingsPlaceholder() { return `<section dir="rtl" class="kb-surface rounded-2xl p-8 text-center text-sm text-[var(--muted-foreground)]">سيتنج — قريباً</section>`; }
+    function renderSlackPlaceholder() { return `<section dir="${kbDir()}" class="kb-surface rounded-2xl p-8 text-center text-sm text-[var(--muted-foreground)]">${t('slackSoon')}</section>`; }
+    function renderSettingsPlaceholder() { return `<section dir="${kbDir()}" class="kb-surface rounded-2xl p-8 text-center text-sm text-[var(--muted-foreground)]">${t('settingsSoon')}</section>`; }
     function renderOverview() {
       if (kbRole === 'admin') {
         const d = kbAdminData();
@@ -1598,7 +1662,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
         </div>`;
       }
       return `
-        <div id="overviewGrid" dir="ltr" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div id="overviewGrid" dir="${kbDir()}" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           ${renderBoxTodayTasks()}
           ${renderBoxActiveClients()}
           ${renderBoxCampCarousel()}
@@ -2127,7 +2191,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
       if (!task) return;
       task.status = task.status === 'done' ? 'pending' : 'done';
       saveState();
-      showToast(task.status === 'done' ? `تم إنجاز: ${task.title}` : `تمت إعادة فتح: ${task.title}`);
+      kbLogActivity('actTaskEdit', task.title); showToast(task.status === 'done' ? `تم إنجاز: ${task.title}` : `تمت إعادة فتح: ${task.title}`);
       render();
     }
 
@@ -2194,7 +2258,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
         notes: ''
       });
       saveState();
-      showToast(`تمت إضافة المهمة للعميل ${getClientName(clientId)}`);
+      kbLogActivity('actTaskAdd', title); showToast(`تمت إضافة المهمة للعميل ${getClientName(clientId)}`);
       render();
     }
 
@@ -4047,7 +4111,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
 
       saveState();
       closeModal();
-      showToast(addedTasksCount ? `تم تسجيل ${d.name} (${d.tier}) وفتح ${addedTasksCount} مهام تلقائياً` : `تمت إضافة العميل ${d.name}`);
+      kbLogActivity('actClientAdd', d.name); showToast(addedTasksCount ? `تم تسجيل ${d.name} (${d.tier}) وفتح ${addedTasksCount} مهام تلقائياً` : `تمت إضافة العميل ${d.name}`);
       navigate('clients', { clientId: id });
     }
 
@@ -4112,7 +4176,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
       c.mainDriveUrl = document.getElementById('ec_drive').value.trim();
       saveState();
       closeModal();
-      showToast('تم تحديث بيانات العميل');
+      kbLogActivity('actClientEdit', c.name); showToast('تم تحديث بيانات العميل');
       render();
     }
 
@@ -4127,7 +4191,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
       clearMetaConnection(clientId);
       saveState();
       selectedClientId = null;
-      showToast(`تم حذف العميل ${c.name}`);
+      kbLogActivity('actClientDel', c.name); showToast(`تم حذف العميل ${c.name}`);
       render();
     }
 
@@ -4744,7 +4808,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
     function deleteTask(taskId) {
       state.tasks = state.tasks.filter(t => t.id !== taskId);
       saveState();
-      showToast('تم حذف المهمة');
+      kbLogActivity('actTaskDel',''); showToast('تم حذف المهمة');
       render();
     }
 
@@ -5032,6 +5096,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
       else if (currentSection === 'members') main.innerHTML = renderMembersPlaceholder();
       else if (currentSection === 'slack') main.innerHTML = renderSlackPlaceholder();
       else if (currentSection === 'settings') main.innerHTML = renderSettingsPlaceholder();
+      kbRenderBell(); kbTranslateDom(main);
     }
 
     render();
@@ -5053,7 +5118,7 @@ html:not(.kb-dark) #kb-signup{color:#111827!important;border-color:#dbe1ea!impor
 (function(){if(localStorage.getItem('kb_lang')==='en'){var q=function(id){return document.getElementById(id)};q('kb-auth').dir='ltr';q('kb-auth').querySelector('p').textContent='Sign in';q('kb-email').placeholder='Email';q('kb-pass').placeholder='Password';q('kb-login').textContent='Sign in';q('kb-signup').textContent='Create account';}})();
 const kbSb=window.supabase.createClient('https://uhgowruosjijjicxjrbt.supabase.co','sb_publishable_1v4MZkruJfx2vqyKdeC7oA_WFnSn_zc');
 window.__kbLogout=async()=>{await kbSb.auth.signOut();location.reload()};
-window.__kbAssignClient=async(dbId,memberId)=>{const{error}=await kbSb.from('clients').update({owner_id:memberId}).eq('id',dbId);if(error){alert(error.message);return}location.reload()};
+window.__kbAssignClient=async(dbId,memberId)=>{const{error}=await kbSb.from('clients').update({owner_id:memberId}).eq('id',dbId);if(error){alert(error.message);return}try{const l=JSON.parse(localStorage.getItem('kb_activity')||'[]');l.unshift({ts:new Date().toISOString(),user:'',role:'admin',key:'actAssign',detail:''});localStorage.setItem('kb_activity',JSON.stringify(l.slice(0,200)))}catch(e){}location.reload()};
 
 // ---- Save-back sync: diff board state vs last Supabase snapshot ----
 let kbRemoteReady=false, kbSyncTimer=null, kbSyncRunning=false, kbSyncAgain=false;
@@ -5124,7 +5189,7 @@ async function kbSyncNow(){
  kbSyncRunning=false;
  if(kbSyncAgain){kbSyncAgain=false;kbSyncNow();}
 }
-async function kbShow(user){let role='member';let profiles=[];try{const{data}=await kbSb.from('profiles').select('id,email,display_name,role');profiles=data||[];const me=profiles.find(x=>x.id===user.id);if(me)role=me.role}catch(e){}
+async function kbShow(user){try{if(!sessionStorage.getItem('kb_login_logged')){sessionStorage.setItem('kb_login_logged','1');const l=JSON.parse(localStorage.getItem('kb_activity')||'[]');l.unshift({ts:new Date().toISOString(),user:user.email||'',role:'',key:'actLogin',detail:''});localStorage.setItem('kb_activity',JSON.stringify(l.slice(0,200)))}}catch(e){}let role='member';let profiles=[];try{const{data}=await kbSb.from('profiles').select('id,email,display_name,role');profiles=data||[];const me=profiles.find(x=>x.id===user.id);if(me)role=me.role}catch(e){}
  if(window.__kbSetRole)window.__kbSetRole(role,user.id,profiles);
  try{const[{data:rows},{data:trows}]=await Promise.all([kbSb.from('clients').select('*'),kbSb.from('tasks').select('*')]);
   const clients=(rows||[]).map(r=>{const b=(r.meta&&r.meta.boardClient)||{};return Object.assign({campaigns:[],packages:[],driveFolders:[]},b,{dbId:r.id,ownerId:r.owner_id||null,name:r.name,serviceCategory:r.service||b.serviceCategory||'',contractStart:r.contract_start||b.contractStart||'',contractEnd:r.contract_end||b.contractEnd||''})});
