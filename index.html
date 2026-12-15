@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>كنوز بورد | Kunuz Board</title>
+  <title>كنز | Kanz</title>
   <script>try{if(localStorage.getItem('kb_theme')==='dark')document.documentElement.classList.add('kb-dark');}catch(e){}</script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -245,8 +245,8 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
             ك
           </div>
           <div class="min-w-0">
-            <div class="font-bold text-[15px] leading-tight truncate">كنوز بورد</div>
-            <div class="text-xs text-[var(--muted-foreground)] truncate">Kunuz Board • <span id="sidebarOwner">هادي</span></div>
+            <div id="kbBrandName" class="font-bold text-[15px] leading-tight truncate">كنز</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate"><span id="kbBrandSub">Kanz</span> • <span id="sidebarOwner">هادي</span></div>
           </div>
         </div>
         <button type="button" class="lg:hidden p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)]" onclick="toggleMobileSidebar(false)" aria-label="إغلاق القائمة">
@@ -310,7 +310,7 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
 
   <script>
     // =========================================================================
-    // Kunuz Board — Constants & Utilities
+    // Kanz — Constants & Utilities
     // =========================================================================
     // Fresh storage key so old test clients (shehap, مستلزمات) never leak back
     const STORAGE_KEY = 'kunuz_board_state_v3_real21';
@@ -1228,8 +1228,8 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
     // i18n AR/EN (sidebar + overview + header + login)
     let kbLang = localStorage.getItem('kb_lang') === 'en' ? 'en' : 'ar';
     const KB_I18N = {
-      ar:{newClient:'عميل جديد',addClient:'إضافة عميل جديد',logout:'لوج اوت',kpiNew:'عملاء جدد محتاجين توزيع',kpiTasks:'تاسكات النهاردة',kpiRenew:'تجديدات الشهر',kpiStopped:'حملات واقفة بمشكلة',newClients:'العملاء الجدد',newClientsSub:'مش موزعين في أزرق ولا على البورد',noNew:'لا يوجد عملاء جدد محتاجين توزيع',assignTo:'وزّع على…',needAssign:'محتاج توزيع',todayTasks:'تاسكات اليوم',teamTasksSub:'التيم كله — متقسمة بالممبر، والمتأخر أحمر',noTasks:'لا توجد تاسكات لليوم',meAdmin:'أنا (الأدمن)',late:'متأخرة',today:'النهاردة',more:'أخرى',renewals:'أقرب تجديدات',under7:'أقل من 7 أيام',allClients:'كل العملاء',noContracts:'لا توجد عقود قريبة',campSummary:'ملخص الحملات',allCamps:'كل الحملات',running:'شغالة',stopped:'واقفة',all:'الكل',noCamps:'لا توجد حملات بعد',calendar:'الكاليندر',fullCalendar:'الكاليندر الكامل',meetingToday:'اجتماع النهاردة',daysLeft:'باقي',day:'يوم',noMeet:'لا اجتماعات النهاردة ولا مناسبات قريبة',taskStatus:'حالة التاسكات',taskStatusSub:'نظرة سريعة على حالة شغل التيم',done:'مكتملة',inProg:'جاري العمل',pending:'قيد الانتظار',overdue:'متأخرة',taskUnit:'تاسك',noTasksReg:'لسه مفيش تاسكات مسجلة',workload:'حمل شغل التيم',workloadSub:'مين ماسك إيه — عملاء وتاسكات مفتوحة',unassigned:'غير موزع',clientUnit:'عميل',serviceSplit:'العملاء حسب الخدمة',serviceSplitSub:'تقسيمة العملاء على أنواع الخدمات',recent:'آخر نشاط',recentSub:'أحدث العقود والتاسكات المسجلة',contractStarted:'بدأ عقد ',taskAdded:'اتضافت تاسك: ',noActivity:'لسه مفيش نشاط مسجل',member:'ممبر',admin:'أدمن',mbOwner:'الميديا باير',azzrkActive:'أكتيف في أزرق',azzrkNotActive:'مش أكتيف في أزرق',notRegistered:'لسه ما سجلش في البورد',registered:'مسجل في البورد'},
-      en:{newClient:'New client',addClient:'Add new client',logout:'Logout',kpiNew:'New clients to assign',kpiTasks:"Today's tasks",kpiRenew:'Renewals this month',kpiStopped:'Stopped campaigns',newClients:'New clients',newClientsSub:'Not distributed in Azzrk or on the board',noNew:'No new clients waiting for assignment',assignTo:'Assign to…',needAssign:'Needs assignment',todayTasks:"Today's tasks",teamTasksSub:'Whole team — grouped by member, overdue in red',noTasks:'No tasks for today',meAdmin:'Me (Admin)',late:'Overdue',today:'Today',more:'more',renewals:'Nearest renewals',under7:'under 7 days',allClients:'All clients',noContracts:'No contracts ending soon',campSummary:'Campaigns summary',allCamps:'All campaigns',running:'Running',stopped:'Stopped',all:'Total',noCamps:'No campaigns yet',calendar:'Calendar',fullCalendar:'Full calendar',meetingToday:'Meeting today',daysLeft:'in',day:'days',noMeet:'No meetings today or upcoming occasions',taskStatus:'Task status',taskStatusSub:'Quick look at team work status',done:'Completed',inProg:'In progress',pending:'Pending',overdue:'Overdue',taskUnit:'tasks',noTasksReg:'No tasks recorded yet',workload:'Team workload',workloadSub:'Who holds what — clients and open tasks',unassigned:'Unassigned',clientUnit:'clients',serviceSplit:'Clients by service',serviceSplitSub:'Client split by service type',recent:'Recent activity',recentSub:'Latest contracts and recorded tasks',contractStarted:'Contract started: ',taskAdded:'Task added: ',noActivity:'No activity recorded yet',member:'Member',admin:'Admin',mbOwner:'Media Buyer',azzrkActive:'Active in Azzrk',azzrkNotActive:'Not active in Azzrk',notRegistered:'Not registered on the board yet',registered:'Registered on the board'}
+      ar:{newClient:'عميل جديد',addClient:'إضافة عميل جديد',logout:'لوج اوت',kpiNew:'عملاء جدد محتاجين توزيع',kpiTasks:'تاسكات النهاردة',kpiRenew:'تجديدات الشهر',kpiStopped:'حملات واقفة بمشكلة',newClients:'العملاء الجدد',newClientsSub:'مش موزعين في أزرق ولا على كنز',noNew:'لا يوجد عملاء جدد محتاجين توزيع',assignTo:'وزّع على…',needAssign:'محتاج توزيع',todayTasks:'تاسكات اليوم',teamTasksSub:'التيم كله — متقسمة بالممبر، والمتأخر أحمر',noTasks:'لا توجد تاسكات لليوم',meAdmin:'أنا (الأدمن)',late:'متأخرة',today:'النهاردة',more:'أخرى',renewals:'أقرب تجديدات',under7:'أقل من 7 أيام',allClients:'كل العملاء',noContracts:'لا توجد عقود قريبة',campSummary:'ملخص الحملات',allCamps:'كل الحملات',running:'شغالة',stopped:'واقفة',all:'الكل',noCamps:'لا توجد حملات بعد',calendar:'الكاليندر',fullCalendar:'الكاليندر الكامل',meetingToday:'اجتماع النهاردة',daysLeft:'باقي',day:'يوم',noMeet:'لا اجتماعات النهاردة ولا مناسبات قريبة',taskStatus:'حالة التاسكات',taskStatusSub:'نظرة سريعة على حالة شغل التيم',done:'مكتملة',inProg:'جاري العمل',pending:'قيد الانتظار',overdue:'متأخرة',taskUnit:'تاسك',noTasksReg:'لسه مفيش تاسكات مسجلة',workload:'حمل شغل التيم',workloadSub:'مين ماسك إيه — عملاء وتاسكات مفتوحة',unassigned:'غير موزع',clientUnit:'عميل',serviceSplit:'العملاء حسب الخدمة',serviceSplitSub:'تقسيمة العملاء على أنواع الخدمات',recent:'آخر نشاط',recentSub:'أحدث العقود والتاسكات المسجلة',contractStarted:'بدأ عقد ',taskAdded:'اتضافت تاسك: ',noActivity:'لسه مفيش نشاط مسجل',member:'ممبر',admin:'أدمن',mbOwner:'الميديا باير',azzrkActive:'أكتيف في أزرق',azzrkNotActive:'مش أكتيف في أزرق',notRegistered:'لسه ما سجلش في كنز',registered:'مسجل في كنز'},
+      en:{newClient:'New client',addClient:'Add new client',logout:'Logout',kpiNew:'New clients to assign',kpiTasks:"Today's tasks",kpiRenew:'Renewals this month',kpiStopped:'Stopped campaigns',newClients:'New clients',newClientsSub:'Not distributed in Azzrk or on Kanz',noNew:'No new clients waiting for assignment',assignTo:'Assign to…',needAssign:'Needs assignment',todayTasks:"Today's tasks",teamTasksSub:'Whole team — grouped by member, overdue in red',noTasks:'No tasks for today',meAdmin:'Me (Admin)',late:'Overdue',today:'Today',more:'more',renewals:'Nearest renewals',under7:'under 7 days',allClients:'All clients',noContracts:'No contracts ending soon',campSummary:'Campaigns summary',allCamps:'All campaigns',running:'Running',stopped:'Stopped',all:'Total',noCamps:'No campaigns yet',calendar:'Calendar',fullCalendar:'Full calendar',meetingToday:'Meeting today',daysLeft:'in',day:'days',noMeet:'No meetings today or upcoming occasions',taskStatus:'Task status',taskStatusSub:'Quick look at team work status',done:'Completed',inProg:'In progress',pending:'Pending',overdue:'Overdue',taskUnit:'tasks',noTasksReg:'No tasks recorded yet',workload:'Team workload',workloadSub:'Who holds what — clients and open tasks',unassigned:'Unassigned',clientUnit:'clients',serviceSplit:'Clients by service',serviceSplitSub:'Client split by service type',recent:'Recent activity',recentSub:'Latest contracts and recorded tasks',contractStarted:'Contract started: ',taskAdded:'Task added: ',noActivity:'No activity recorded yet',member:'Member',admin:'Admin',mbOwner:'Media Buyer',azzrkActive:'Active in Azzrk',azzrkNotActive:'Not active in Azzrk',notRegistered:'Not registered on Kanz yet',registered:'Registered on Kanz'}
     };
     function t(k){ return (KB_I18N[kbLang] && KB_I18N[kbLang][k]) || KB_I18N.ar[k] || k; }
     function kbDir(){ return kbLang === 'en' ? 'ltr' : 'rtl'; }
@@ -3914,7 +3914,7 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
           </section>
 
           <section class="kb-surface rounded-2xl p-4 sm:p-5">
-            <h2 class="font-bold text-sm mb-3">ملخص بيانات كنوز بورد</h2>
+            <h2 class="font-bold text-sm mb-3">ملخص بيانات كنز</h2>
             <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-center text-xs">
               <div class="p-3 rounded-xl border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">العملاء</div><div class="text-lg font-bold mt-0.5">${state.clients.length}</div></div>
               <div class="p-3 rounded-xl border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">الحملات</div><div class="text-lg font-bold mt-0.5">${getAllCampaigns().length}</div></div>
@@ -3944,7 +3944,7 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `kunuz-board-backup-${localTodayStr()}.json`;
+      a.download = `kanz-backup-${localTodayStr()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('تم تحميل النسخة الاحتياطية');
@@ -5185,6 +5185,7 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
       const sec = SECTIONS.find(s => s.id === currentSection) || SECTIONS[0];
       const isAdminOverview = currentSection === 'overview' && kbRole === 'admin';
       document.documentElement.dir = kbDir(); document.documentElement.lang = kbLang;
+      const bn=document.getElementById('kbBrandName'); if(bn) bn.textContent=kbLang==='en'?'Kanz':'كنز'; const bs=document.getElementById('kbBrandSub'); if(bs) bs.textContent=kbLang==='en'?'كنز':'Kanz'; document.title=kbLang==='en'?'Kanz | كنز':'كنز | Kanz';
       const lb = document.getElementById('kbLangBtn'); if (lb) lb.textContent = kbLang === 'en' ? '🌐 عربي' : '🌐 EN'; kbApplyTheme();
       const ncl = document.getElementById('kbNewClientLbl'); if (ncl) ncl.textContent = t('newClient');
       const acl = document.getElementById('kbAddClientLbl'); if (acl) acl.textContent = t('addClient');
@@ -5214,7 +5215,7 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
 
 <div id="kb-auth" style="position:fixed;inset:0;z-index:99999;background:#0b1220;color:#fff;display:flex;align-items:center;justify-content:center;font-family:system-ui">
  <div style="background:#111827;padding:28px;border-radius:16px;width:min(92vw,380px);text-align:center">
-  <h1 style="font-size:24px;margin:0 0 6px">Kunuz Board</h1><p style="color:#9ca3af;margin:0 0 18px">تسجيل الدخول</p>
+  <h1 id="kb-auth-title" style="font-size:24px;margin:0 0 6px">كنز</h1><p style="color:#9ca3af;margin:0 0 18px">تسجيل الدخول</p>
   <input id="kb-email" type="email" placeholder="الإيميل" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #374151;background:#0b1220;color:#fff;box-sizing:border-box">
   <input id="kb-pass" type="password" placeholder="الباسوورد" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #374151;background:#0b1220;color:#fff;box-sizing:border-box">
   <button id="kb-login" style="width:100%;padding:12px;margin-top:10px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">دخول</button>
@@ -5234,7 +5235,7 @@ html:not(.kb-dark) #kb-auth input{background:#fff!important;color:#111827!import
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-(function(){if(localStorage.getItem('kb_lang')==='en'){var q=function(id){return document.getElementById(id)};q('kb-auth').dir='ltr';q('kb-auth').querySelector('p').textContent='Sign in';q('kb-email').placeholder='Email';q('kb-pass').placeholder='Password';q('kb-login').textContent='Sign in';q('kb-chpass-title').textContent='Change password';q('kb-chpass-hint').textContent='Choose a new password of 8+ characters. Do not share it.';q('kb-newpass').placeholder='New password';q('kb-newpass2').placeholder='Repeat new password';q('kb-chpass-save').textContent='Save new password';q('kb-chpass-cancel').textContent='Cancel';}})();
+(function(){if(localStorage.getItem('kb_lang')==='en'){var q=function(id){return document.getElementById(id)};q('kb-auth').dir='ltr';q('kb-auth-title').textContent='Kanz';q('kb-auth').querySelector('p').textContent='Sign in';q('kb-email').placeholder='Email';q('kb-pass').placeholder='Password';q('kb-login').textContent='Sign in';q('kb-chpass-title').textContent='Change password';q('kb-chpass-hint').textContent='Choose a new password of 8+ characters. Do not share it.';q('kb-newpass').placeholder='New password';q('kb-newpass2').placeholder='Repeat new password';q('kb-chpass-save').textContent='Save new password';q('kb-chpass-cancel').textContent='Cancel';}})();
 const kbSb=window.supabase.createClient('https://uhgowruosjijjicxjrbt.supabase.co','sb_publishable_1v4MZkruJfx2vqyKdeC7oA_WFnSn_zc');
 window.__kbLogout=async()=>{await kbSb.auth.signOut();location.reload()};
 window.__kbOpenChangePassword=()=>{const en=localStorage.getItem('kb_lang')==='en';const q=id=>document.getElementById(id);q('kb-chpass-modal').dir=en?'ltr':'rtl';q('kb-chpass-title').textContent=en?'Change password':'تغيير الباسوورد';q('kb-chpass-hint').textContent=en?'Choose a new password of 8+ characters. Do not share it.':'اكتب باسوورد جديد 8 حروف أو أكتر، وما تبعتهوش لحد.';q('kb-newpass').placeholder=en?'New password':'الباسوورد الجديد';q('kb-newpass2').placeholder=en?'Repeat new password':'كرر الباسوورد الجديد';q('kb-chpass-save').textContent=en?'Save new password':'حفظ الباسوورد الجديد';q('kb-chpass-cancel').textContent=en?'Cancel':'إلغاء';const md=q('kb-chpass-modal');md.style.display='flex';q('kb-chpass-msg').textContent='';q('kb-newpass').focus()};
